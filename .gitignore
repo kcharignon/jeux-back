@@ -1,0 +1,35 @@
+# Secrets et configuration locale : jamais dans git
+/.env.local
+/.env.*.local
+/.env.local.php
+/config/secrets/prod/prod.decrypt.private.php
+/config/jwt/*.pem
+/deploy/.env
+*.pem
+*.key
+
+# Symfony, PHP
+/var/
+/vendor/
+/public/bundles/
+.phpunit.result.cache
+/phpunit.xml
+/phpstan.neon
+
+# Couverture et rapports
+/coverage/
+/coverage-report/
+/clover.xml
+
+# Données locales de développement
+/docker/db/
+
+# Éditeurs, systèmes
+.idea/
+.vscode/
+.DS_Store
+
+# Claude Code : réglages et espaces de travail locaux (les skills, eux, sont versionnés)
+/.claude/settings.local.json
+/.claude/worktrees/
+/.claude/scheduled_tasks.lock

@@ -1,0 +1,42 @@
+# 0010 — Pile technique et environnement de développement Docker
+
+- **Statut** : Proposed (le premier agent la fait valider avec le propriétaire ; le point 5 dépend du spike JB-002)
+- **Date** : 2026-12-19
+- **Liens** : [0002](0002-architecture-hexagonale-cqrs.md), [0003](0003-temps-reel-serveur-autoritaire.md), [0008](0008-tests-et-garde-fous.md), [0009](0009-deploiement-et-hebergement-partage.md), ticket JB-003, `.claude/skills/jeux-dev/references/environnement-dev.md`
+
+## Contexte
+
+Le propriétaire demande « du PHP » avec du WebSocket ; l'architecture (ADR 0002) suppose des bus de messages, un ORM, une injection de dépendances et un outillage de qualité éprouvé. Le dépôt est vide : sans décision écrite sur le framework et sur l'environnement Docker, chaque agent devinerait. Faits de la machine du propriétaire (relevés le 2026-12-19, à re-vérifier) :
+
+- Windows + WSL 2, **Docker Desktop côté Windows** (l'intégration WSL peut être coupée : `docker` répond alors « could not be found in this WSL 2 distro »).
+- **Sur l'hôte : ni `php`, ni `composer`, ni `python3`.** `make`, `git`, `gh` sont présents. Node existe (nvm) mais on ne s'en sert pas : tout passe par Docker.
+- D'autres projets du propriétaire tournent en local : des **ports bas et courants (80, 443, 8080, 8443) sont probablement déjà pris**.
+
+## Décision
+
+1. **Framework : Symfony**, dernière mineure stable de la branche 8 à la date d'initialisation, **vérifiée à la source** (symfony.com/releases, pas de mémoire), `symfony/*` contraint à **une seule mineure** (`8.x.*` + `extra.symfony.require`). PHP : dernière version stable maintenue à cette date, minimum exigé par la mineure de Symfony choisie. Les deux versions sont écrites dans `README.md` et dans le `Dockerfile` (tag complet, pas de `latest`).
+2. **Composants retenus** : Messenger (deux bus, ADR 0002), Doctrine ORM + Migrations sur **PostgreSQL**, Validator, Serializer seulement pour les enveloppes, Security (JWT d'accès, ADR 0007), Rate Limiter, Lock, Clock. **Pas de Twig, pas de Mailer, pas de session serveur** : le back ne sert que du JSON et du WebSocket. Un composant de plus se justifie dans le ticket qui l'introduit.
+3. **Tout tourne dans Docker, rien sur l'hôte.** Aucune hypothèse d'outil installé sur la machine : PHP, Composer, PHPStan, Deptrac, PHPUnit, les migrations, tout passe par `docker compose exec`. Le seul prérequis de l'hôte est `docker compose` et `make`. Le `Makefile` est **l'unique interface** (`make help` liste tout) : `install`, `start`, `stop`, `sh`, `logs`, `test`, `test-fast`, `quality`, `audit`, `migrate`, `openapi`, `deploy-smoke`.
+4. **Services du `compose.yaml` de développement** :
+   - `php` : l'API HTTP (sans état), code monté en volume, rechargement automatique.
+   - `realtime` : le serveur WebSocket, **même image** que `php`, autre commande (ADR 0003), redémarrage automatique, **mémoire plafonnée** (`mem_limit`) pour reproduire le serveur de production.
+   - `database` : PostgreSQL, volume nommé, *healthcheck* ; les autres services attendent qu'il soit sain. Une base de test **séparée et jetable** (`DatabaseTestCase`, ADR 0008) ; en parallèle, une base par processus.
+   - Aucun autre service tant qu'un ADR ne le justifie (pas de Redis, ADR 0003 point 4).
+5. **Image Docker : un seul `Dockerfile` à étages** (`base`, `dev`, `prod`). Le serveur HTTP de l'API (FrankenPHP ou PHP-FPM derrière un serveur web) **et** le runtime du processus WebSocket sont choisis ensemble : le **spike JB-002 tranche**, car certaines bibliothèques WebSocket PHP exigent leur propre boucle d'événements ou une extension (Swoole) et **ne cohabitent pas avec le mode « worker » d'un serveur applicatif**. Si la bibliothèque impose une extension ou un autre binaire, elle est installée dans l'image commune ; si l'API et le temps réel ne peuvent pas partager un runtime, on garde **un Dockerfile, deux cibles**, et on le note dans cet ADR. Dans tous les cas : utilisateur non-root, paquets système `apt` non épinglés, version de PHP épinglée par tag complet, aucune clé ni secret dans l'image.
+6. **Ports de développement : hauts et propres à ce projet** (par exemple 18xxx : API 18080, temps réel 18081, PostgreSQL 15432), **jamais 80, 443, 8080, 8443**, lisibles dans `compose.yaml` via des variables avec valeur par défaut, et listés dans `README.md`. Avant de choisir, vérifier ce qui est déjà pris (`docker ps`, `ss -ltn`) ; ne jamais arrêter un conteneur qui n'est pas à ce projet.
+7. **Fichiers créés par le conteneur** : le conteneur tourne avec l'UID de l'hôte (`UID`/`GID` passés en `build args`, défaut 1000) pour que `vendor/`, les clés, les migrations et les baselines générés appartiennent à l'utilisateur. Sinon : `docker compose exec php chown 1000:1000 <fichier>` avant de l'éditer depuis l'hôte.
+8. **Configuration** : `.env` versionné ne contient **que des valeurs de développement sans secret** ; `.env.local` et `deploy/.env` sont ignorés ; la liste complète des variables, avec valeur d'exemple, est dans `deploy/.env.example` (ADR 0009). Les clés JWT de développement naissent par `make jwt-keys` (volume nommé), jamais dans git.
+9. **Un seul fichier compose de base + un `compose.override.yaml` de développement** (montages, ports, mémoire). La production a son propre `deploy/compose.yaml` (ADR 0009) : **un changement de variable se fait dans les deux** et `make deploy-smoke` échoue sinon.
+10. **Premier démarrage vérifié sur machine neuve** : `make install && make start && make test && make quality` passe, y compris quand 80 et 443 sont occupés (JB-003). Le `README.md` donne ces cinq commandes et la section « si ça ne démarre pas » (Docker Desktop arrêté, intégration WSL coupée, port pris).
+
+## Conséquences
+
+- Positives : un agent neuf démarre sans rien deviner ; aucune dépendance à l'outillage de l'hôte ; l'environnement de développement ressemble au serveur (mémoire plafonnée, même image).
+- Négatives : Docker Desktop doit tourner ; les E/S de fichiers sous WSL sont plus lentes si le dépôt est sur le disque Windows (le garder dans le système de fichiers de WSL) ; le choix commun image / runtime dépend de JB-002.
+- Garde-fou : `make deploy-smoke` en CI (cohérence compose de développement et de production), test de démarrage à froid dans JB-003, version de Symfony et de PHP contrôlées par `composer audit` et Dependabot (ADR 0008).
+
+## Alternatives écartées
+
+- **PHP sans framework** (ou micro-framework) : il faudrait réécrire bus, injection, migrations, sécurité, limiteurs ; le propriétaire a déjà l'expérience de Symfony et de la même architecture.
+- **Installer PHP et Composer sur l'hôte** : versions qui divergent de la production, et la machine n'a pas ces outils.
+- **Laravel** : excellent, mais l'architecture hexagonale et les deux bus de Messenger s'y adaptent moins naturellement, et le propriétaire veut les mêmes pratiques que son autre projet.
