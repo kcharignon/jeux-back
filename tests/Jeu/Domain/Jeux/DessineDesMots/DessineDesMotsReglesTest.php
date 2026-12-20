@@ -50,6 +50,14 @@ final class DessineDesMotsReglesTest extends TestCase
         self::assertSame(['manche' => 1, 'manches' => 4, 'dessinateur' => 'A', 'echeanceMs' => $this->instantMs + 15_000], $this->evenements[0]->donnees);
     }
 
+    public function testLEcheanceGardeLaMilliseconde(): void
+    {
+        $this->instantMs += 250;
+        $this->commencer(['A', 'B']);
+
+        self::assertSame('2026-12-20T20:00:15.250+00:00', $this->regles->echeance($this->etat)?->format('Y-m-d\TH:i:s.vP'));
+    }
+
     public function testLeDessinateurChoisitUnDesTroisMots(): void
     {
         $this->commencer(['A', 'B']);
@@ -459,7 +467,7 @@ final class DessineDesMotsReglesTest extends TestCase
     private function commencer(array $joueurs): void
     {
         $this->etape = 0;
-        $this->appliquer($this->regles->etatInitial($joueurs, new AleaDeGraine(7, 0), new \DateTimeImmutable('@'.intdiv($this->instantMs, 1000))));
+        $this->appliquer($this->regles->etatInitial($joueurs, new AleaDeGraine(7, 0), $this->maintenant()));
     }
 
     /**
@@ -485,7 +493,7 @@ final class DessineDesMotsReglesTest extends TestCase
 
     private function jouer(Action $action): void
     {
-        $this->appliquer($this->regles->appliquer($this->etat, $action, new AleaDeGraine(7, ++$this->etape), new \DateTimeImmutable('@'.intdiv($this->instantMs, 1000))));
+        $this->appliquer($this->regles->appliquer($this->etat, $action, new AleaDeGraine(7, ++$this->etape), $this->maintenant()));
     }
 
     private function appliquer(Transition $transition): void
@@ -503,12 +511,17 @@ final class DessineDesMotsReglesTest extends TestCase
     {
         $avant = $this->etat;
         try {
-            $this->regles->appliquer($this->etat, $action, new AleaDeGraine(7, 99), new \DateTimeImmutable('@'.intdiv($this->instantMs, 1000)));
+            $this->regles->appliquer($this->etat, $action, new AleaDeGraine(7, 99), $this->maintenant());
             self::fail($code.' attendu pour « '.$action->type.' ».');
         } catch (PartieException $refus) {
             self::assertSame($code, $refus->codeErreur());
         }
         self::assertSame($avant, $this->etat);
+    }
+
+    private function maintenant(): \DateTimeImmutable
+    {
+        return (new \DateTimeImmutable('@'.intdiv($this->instantMs, 1000)))->modify(sprintf('+%d milliseconds', $this->instantMs % 1000));
     }
 
     /** @return list<string> */

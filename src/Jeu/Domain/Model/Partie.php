@@ -151,6 +151,16 @@ final class Partie
     }
 
     /**
+     * Les evenements produits depuis le chargement, sans les vider : pour prevenir les ecouteurs avant l'ecriture.
+     *
+     * @return list<array{seq: int, evenement: EvenementDeJeu}>
+     */
+    public function evenementsEnAttente(): array
+    {
+        return $this->evenements;
+    }
+
+    /**
      * Les evenements produits depuis le chargement, dans l'ordre ; la liste est videe.
      *
      * @return list<array{seq: int, evenement: EvenementDeJeu}>

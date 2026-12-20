@@ -150,7 +150,13 @@ final class DessineDesMotsRegles implements ReglesDuJeu
 
     public function echeance(array $etat): ?\DateTimeImmutable
     {
-        return $this->estTerminee($etat) ? null : new \DateTimeImmutable('@'.intdiv(self::entier($etat, 'echeanceMs'), 1000));
+        if ($this->estTerminee($etat)) {
+            return null;
+        }
+        // A la milliseconde : une echeance arrondie a la seconde en dessous ferait emettre `temps_ecoule` trop tot (refuse).
+        $ms = self::entier($etat, 'echeanceMs');
+
+        return (new \DateTimeImmutable('@'.intdiv($ms, 1000)))->modify(sprintf('+%d milliseconds', $ms % 1000));
     }
 
     /** @param array<string, mixed> $etat */

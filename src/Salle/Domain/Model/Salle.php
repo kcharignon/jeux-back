@@ -9,6 +9,7 @@ use App\Salle\Domain\Event\MembreArrive;
 use App\Salle\Domain\Event\MembreParti;
 use App\Salle\Domain\Event\MembreRenomme;
 use App\Salle\Domain\Event\PartieLancee;
+use App\Salle\Domain\Event\PartieTerminee;
 use App\Salle\Domain\Exception\SalleException;
 
 /**
@@ -166,6 +167,23 @@ final class Salle
     }
 
     /**
+     * Le jeu dit que cette partie est finie : la salle en est libre. Sans reproche : une autre partie, ou aucune, ne change rien.
+     *
+     * @return bool vrai si la salle portait cette partie
+     */
+    public function terminerPartie(string $partieId): bool
+    {
+        if (null === $this->partie || $this->partie->id !== $partieId) {
+            return false;
+        }
+
+        $this->partie = null;
+        $this->evenements[] = new PartieTerminee($partieId);
+
+        return true;
+    }
+
+    /**
      * Les evenements leves depuis le chargement, dans l'ordre ; la liste est videe (un evenement n'est ecrit qu'une fois).
      *
      * @return list<EvenementSalle>
@@ -176,6 +194,12 @@ final class Salle
         $this->evenements = [];
 
         return $evenements;
+    }
+
+    /** L'identifiant PUBLIC du membre qui est ce joueur (celui que voient les autres), ou null s'il n'est pas dans la salle. */
+    public function idDuMembre(JoueurId $joueur): ?MembreId
+    {
+        return $this->membre($joueur)?->id();
     }
 
     public function aMembre(JoueurId $joueur): bool
