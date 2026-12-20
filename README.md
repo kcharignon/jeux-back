@@ -37,7 +37,7 @@ Ports **hauts, propres au projet** : les ports 80, 443, 8080 et 8443 sont déjà
 | Service | Port de la machine | Variable pour le changer |
 |---|---|---|
 | API | 18080 | `API_PORT` |
-| Temps réel (désactivé jusqu'à JB-007, profil `realtime`) | 18081 | `REALTIME_PORT` |
+| Temps réel (WebSocket `/ws`, profil `realtime` : `make realtime`) | 18081 | `REALTIME_PORT` |
 | PostgreSQL | 15432 | `DATABASE_PORT` |
 | Faux serveur du contrat (`make mock`) | 18082 | `MOCK_PORT` |
 

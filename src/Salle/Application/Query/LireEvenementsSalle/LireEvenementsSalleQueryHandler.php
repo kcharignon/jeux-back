@@ -19,10 +19,7 @@ final readonly class LireEvenementsSalleQueryHandler
     public function __invoke(LireEvenementsSalleQuery $requete): EvenementsSalleDTO
     {
         $depuis = max(0, $requete->depuisSeq);
-        $journal = $this->journal->lire($requete->code, $requete->joueurId, $depuis, $this->horloge->maintenant()) ?? throw SalleException::introuvable();
-        if (!$journal->demandeurEstMembre) {
-            throw SalleException::pasDansLaSalle();
-        }
+        $journal = $this->journal->lire($requete->code, $depuis, $this->horloge->maintenant()) ?? throw SalleException::introuvable();
 
         // A jour : rien a envoyer. En avance sur la salle : le journal n'est pas le sien (salle refaite), instantane.
         if ($depuis === $journal->seq) {

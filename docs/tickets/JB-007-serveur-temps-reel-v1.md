@@ -19,7 +19,9 @@ Alice et Bruno sont dans la salle. Bruno change de pseudo : Alice le voit **dans
 2. `docs/realtime/schemas/*.json` (JSON Schema, un fichier par message) et `docs/realtime/examples/` (valides et invalides), rejoués par les tests du back **et** par ceux du front. Une bibliothèque de validation de JSON Schema est ajoutée (choisie et justifiée dans la PR, compatible PHP 8.5).
 3. Un test valide chaque message que le serveur peut émettre contre son schéma.
 
-## Étape 3 — Le serveur
+## Étape 3 — Le serveur (fait le 2026-12-20)
+
+Réalisé : `app:realtime:run` (`Shared/Infrastructure/Realtime/ServeurTempsReel`, une connexion = `GestionnaireDeConnexion`), validation de chaque message par son schéma (`ValidateurDeMessages`), un handler par contexte (`MessageHandler`, étiquette `app.realtime.handler` ; `Salle` : `room.join`, `room.leave`) et des tâches de fond (`TacheServeur`, étiquette `app.realtime.tache` ; `Salle` : `DiffuseurDeSalle`, `LISTEN salle` sur une connexion dédiée + relecture de 5 s). `make realtime` démarre le service. Origines autorisées : variable `REALTIME_ORIGINES` (liste séparée par des virgules ; la production doit la poser dans `deploy/.env`, JB-010).
 
 1. Commande Symfony `app:realtime:run` (même image que l'API, service `realtime` de `compose.yaml`, port 18081 déjà réservé) sur `amphp/websocket-server` : `Origin` vérifié (`AllowOriginAcceptor`), 16 Kio par message, plafond de débit par connexion (20 messages par seconde, rafale de 40), 8 connexions par joueur, `hello` sous 5 s avec le ticket, battement de cœur 25 s / coupure à 60 s.
 2. Adaptateur `Infrastructure/Realtime/` mince : trame → schéma → commande ou requête sur les **mêmes bus** → diffusion calculée par destinataire (`estMoi`). Aucune règle de salle dans l'adaptateur. Le joueur vient de la connexion (ticket), **jamais du message**.

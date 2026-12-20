@@ -20,13 +20,21 @@ services:
     <<: *app
     restart: unless-stopped
 
-  # Serveur WebSocket : meme image, autre commande (ADR 0003). Le programme arrive avec JB-007,
-  # apres le spike JB-002 ; d'ici la, le service est desactive (profil `realtime`).
+  # Serveur WebSocket : meme image, autre commande (ADR 0003, docs/realtime/protocole.md). Profil `realtime` :
+  # `make realtime` (ou `docker compose --profile realtime up -d realtime`).
   realtime:
     <<: *app
     profiles: ["realtime"]
-    command: ["php", "-r", "fwrite(STDERR, \"Serveur temps reel pas encore ecrit (JB-007)\\n\"); sleep(PHP_INT_MAX);"]
+    command: ["php", "bin/console", "app:realtime:run", "--port=8001"]
     restart: unless-stopped
+    # SIGTERM : `server.shutdown` aux clients, puis fermeture 1001 (quelques secondes suffisent).
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(false === @file_get_contents('http://127.0.0.1:8001/sante') ? 1 : 0);"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
 
   database:
     image: postgres:18.7-bookworm

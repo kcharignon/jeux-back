@@ -4,6 +4,9 @@
 # Les contextes (src/Identite, src/Salle, src/Jeu, src/Shared) suivent l'ADR 0002.
 
 parameters:
+    # Origines que le serveur temps reel accepte (en-tete `Origin`) : celle du front (ADR 0005). Liste separee par des virgules.
+    app.realtime.origines: '%env(csv:REALTIME_ORIGINES)%'
+    app.realtime.schemas: '%kernel.project_dir%/docs/realtime/schemas'
 
 services:
     _defaults:
@@ -31,6 +34,19 @@ services:
             - '../src/*/Application/Query/*/*Query.php'
             - '../src/*/Application/Query/*/*DTO.php'
 
+    # Le serveur temps reel : les handlers de message et les taches de fond de chaque contexte s'y branchent par etiquette.
+    App\Shared\Infrastructure\Realtime\ValidateurDeMessages:
+        arguments:
+            $dossierDesSchemas: '%app.realtime.schemas%'
+    App\Shared\Infrastructure\Realtime\TraiteurDeMessages:
+        arguments:
+            $resetter: '@services_resetter'
+    App\Salle\Infrastructure\Realtime\DiffuseurDeSalle:
+        arguments:
+            $resetter: '@services_resetter'
+    App\Shared\Application\Realtime\Authentificateur:
+        alias: App\Identite\Infrastructure\Realtime\TicketAuthentificateur
+
 when@test:
     services:
         _defaults:
@@ -41,6 +57,9 @@ when@test:
         App\Shared\Infrastructure\Bus\MessengerCommandBus:
             public: true
         App\Shared\Infrastructure\Bus\MessengerQueryBus:
+            public: true
+        # Le serveur temps reel : un test de bout en bout les demarre dans son propre processus.
+        App\Shared\Infrastructure\Realtime\ServeurTempsReel:
             public: true
         # Horloge figee en test : un test avance le temps (8 h) sans attendre.
         App\Tests\Helper\Clock\FrozenClock:
