@@ -4,6 +4,10 @@ Suivi vivant. Cadrage du 2026-12-19. **À lire par tout agent qui reprend le pro
 
 Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un bug vu en passant est noté sous « Hors périmètre » et non corrigé en douce ; le front a sa feuille de route (`JF-xxx` dans `../jeux-front/docs/roadmap.md`) et les deux avancent par le **contrat** : le back publie, le front fige.
 
+## Suivi sur GitHub
+
+Les tickets **ouverts** (étiquette `ticket`) et les **questions au propriétaire** (étiquette `à trancher`, `bloquant` quand un ticket attend la réponse) sont aussi des [issues](https://github.com/kcharignon/jeux-back/issues), pour décider plus facilement : un commentaire « OK » accepte le défaut proposé. **Le fichier reste la source de vérité** (`docs/tickets/`, `docs/questions-ouvertes.md`) : une décision prise dans une issue est reportée dans le fichier, puis l'issue est fermée. Le front a les siennes ([issues](https://github.com/kcharignon/jeux-front/issues)).
+
 ## Ordre d'exécution
 
 | Ticket | Titre | Dépend de | État |
