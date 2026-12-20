@@ -88,3 +88,10 @@ Relu à l'œil : huit tirages au hasard de 300 mots, tous les mots à trait d'un
 ## Mettre la liste à jour
 
 Pour ajouter ou retirer un mot, éditer `mots.json` à la main en gardant : une entrée par ligne, le tri, le poids 1, l'unicité de la clé normalisée et l'expression régulière ci-dessus. Pour regénérer toute la liste, retélécharger les deux sources (liens ci-dessus), refaire l'intersection et reprendre les exclusions listées dans la méthode.
+
+## Vérifier et exporter
+
+- `make mots-verifier` (lancé aussi par `make quality`, donc par la CI) : 20 000 mots, minuscules françaises et traits d'union, 2 à 25 lettres, poids entier d'au moins 1, aucun doublon une fois casse, accents et traits d'union ignorés.
+- Les choix des dessinateurs ne modifient jamais ce fichier (l'image est en lecture seule) : ils sont comptés en base (`mot_choix`), et le poids effectif est le poids du fichier plus le nombre de choix.
+- `docker compose exec php php bin/console app:mots:exporter` réécrit ce fichier avec les poids courants, pour les versionner ; `--solder` remet ensuite les compteurs à zéro, **à n'utiliser que si le fichier exporté est celui qui sera déployé** (sinon les choix seraient comptés deux fois).
+- Le tirage des trois mots est une fonction pure (`TirageDeMots`) : distincts, sans remise, proportionnels au poids, avec l'aléa de la partie. Les mots proposés à un dessinateur sont gardés dans le journal de la partie : c'est ce journal, pas un nouveau tirage, qui fait foi pour rejouer une partie.

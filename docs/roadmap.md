@@ -38,7 +38,7 @@ Règles : [`docs/jeux/dessine-des-mots.md`](jeux/dessine-des-mots.md). Décision
 | JB-007.1 | Fondations REST : ticket WebSocket, journal d'événements de salle, identifiant public de membre | JB-006, JB-013 | fait (2026-12-20 : journal et identifiant public, puis ticket WebSocket) |
 | JB-007.2 | Contrat WebSocket : protocole figé, JSON Schema, exemples | JB-007.1 | fait (2026-12-20) |
 | JB-007.3 | Serveur temps réel (`app:realtime:run`), reprise, présence | JB-007.2 | fait (2026-12-20) |
-| JB-015 | Dictionnaire pondéré : chargement, poids en base, tirage de 3 mots, `app:mots:verifier` et `app:mots:exporter` | JB-014 | à faire |
+| JB-015 | Dictionnaire pondéré : chargement, poids en base, tirage de 3 mots, `app:mots:verifier` (lancée par `make quality`, donc par la CI) et `app:mots:exporter` | JB-014 | fait |
 | JB-008 | Socle `Jeu` (ligne plus haut) : JB-008.1 et JB-008.2 faits | JB-007.3 | fait |
 | JB-016 | Règles pures de « Dessine des mots » : phases, barème, devinettes, validation du dessin, vues privées | JB-008, JB-015 | à faire |
 | JB-017 | « Dessine des mots » en direct : messages `game.*`, minuteries serveur, relais du dessin, reprise, essai à deux clients | JB-016 | à faire |
