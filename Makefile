@@ -35,6 +35,10 @@ start: ## Demarre l'API et la base, et met la base a jour (ports hauts, voir REA
 stop: ## Arrete les conteneurs du projet, faux serveur compris (la base est conservee)
 	$(COMPOSE) --profile '*' down
 
+realtime: ## Demarre le serveur temps reel (WebSocket) sur ws://localhost:18081/ws (`make stop` l'arrete)
+	$(COMPOSE) --profile realtime up -d --wait realtime
+	@echo "Temps reel pret : ws://localhost:$${REALTIME_PORT:-18081}/ws (verification : http://localhost:$${REALTIME_PORT:-18081}/sante)"
+
 restart: stop start ## Redemarre les conteneurs du projet
 
 sh: ## Ouvre un shell dans le conteneur php

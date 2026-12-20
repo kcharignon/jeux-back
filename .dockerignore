@@ -2,6 +2,8 @@
 .github
 .claude
 docs
+# Le serveur temps reel valide chaque message par son schema (docs/realtime/schemas) : ils font partie de l'image.
+!docs/realtime/schemas
 var
 vendor
 node_modules

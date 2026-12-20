@@ -24,13 +24,12 @@ final class JournalSallePostgreSQLLoaderTest extends DatabaseTestCase
         // Given une salle ou Bruno arrive puis se renomme (deux evenements, seq 1 et 2)
         $this->enregistrerSalleAvecDeuxEvenements();
 
-        // When Lea lit depuis le debut, puis depuis 1
-        $tout = $this->loader()->lire('k7m2qx', ControlledUuidGenerator::identifiant(1), 0, new \DateTimeImmutable(self::MIDI));
-        $suite = $this->loader()->lire('K7M2QX', ControlledUuidGenerator::identifiant(1), 1, new \DateTimeImmutable(self::MIDI));
+        // When on lit depuis le debut, puis depuis 1
+        $tout = $this->loader()->lire('k7m2qx', 0, new \DateTimeImmutable(self::MIDI));
+        $suite = $this->loader()->lire('K7M2QX', 1, new \DateTimeImmutable(self::MIDI));
 
         // Then les evenements arrivent dans l'ordre, avec leurs donnees publiques et l'heure, et le seq courant
         self::assertNotNull($tout);
-        self::assertTrue($tout->demandeurEstMembre);
         self::assertSame(2, $tout->seq);
         self::assertSame([1, 2], array_map(static fn ($e): int => $e->seq, $tout->evenements));
         self::assertSame(['membre.arrive', 'membre.renomme'], array_map(static fn ($e): string => $e->type, $tout->evenements));
@@ -41,26 +40,13 @@ final class JournalSallePostgreSQLLoaderTest extends DatabaseTestCase
         self::assertStringNotContainsString('018f0000', json_encode($tout, \JSON_THROW_ON_ERROR));
     }
 
-    public function testUnNonMembreNeRecoitAucunEvenement(): void
-    {
-        $this->enregistrerSalleAvecDeuxEvenements();
-
-        $journal = $this->loader()->lire('K7M2QX', ControlledUuidGenerator::identifiant(9), 0, new \DateTimeImmutable(self::MIDI));
-
-        self::assertNotNull($journal);
-        self::assertFalse($journal->demandeurEstMembre);
-        self::assertSame(2, $journal->seq);
-        self::assertSame([], $journal->evenements);
-    }
-
     public function testUneSalleInconnueExpireeOuUnCodeMalFormeSontNull(): void
     {
         $this->enregistrerSalleAvecDeuxEvenements();
-        $joueur = ControlledUuidGenerator::identifiant(1);
 
-        self::assertNull($this->loader()->lire('ZZZZZZ', $joueur, 0, new \DateTimeImmutable(self::MIDI)));
-        self::assertNull($this->loader()->lire('pas un code', $joueur, 0, new \DateTimeImmutable(self::MIDI)));
-        self::assertNull($this->loader()->lire('K7M2QX', $joueur, 0, new \DateTimeImmutable('2026-12-20T20:00:00+00:00')), 'la salle expire a 20 h');
+        self::assertNull($this->loader()->lire('ZZZZZZ', 0, new \DateTimeImmutable(self::MIDI)));
+        self::assertNull($this->loader()->lire('pas un code', 0, new \DateTimeImmutable(self::MIDI)));
+        self::assertNull($this->loader()->lire('K7M2QX', 0, new \DateTimeImmutable('2026-12-20T20:00:00+00:00')), 'la salle expire a 20 h');
     }
 
     private function enregistrerSalleAvecDeuxEvenements(): void

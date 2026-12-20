@@ -11,7 +11,7 @@ interface JournalSalleLoader
 {
     /**
      * Null si la salle n'existe pas ou a expire (le code est mis en majuscules ; mal forme = inconnu). Les evenements de
-     * `seq > depuisSeq` encore gardes (500 au plus), dans l'ordre, seulement pour un membre de la salle.
+     * `seq > depuisSeq` encore gardes (500 au plus), dans l'ordre.
      */
-    public function lire(string $code, string $joueurId, int $depuisSeq, \DateTimeImmutable $maintenant): ?JournalSalleDTO;
+    public function lire(string $code, int $depuisSeq, \DateTimeImmutable $maintenant): ?JournalSalleDTO;
 }
