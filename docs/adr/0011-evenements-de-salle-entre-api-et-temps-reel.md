@@ -1,6 +1,6 @@
 # 0011 — Événements de salle : de l'API REST au processus temps réel
 
-- **Statut** : Proposed (conception de JB-007, 2026-12-20)
+- **Statut** : Accepted (conception de JB-007, 2026-12-20 ; décision technique prise sous la délégation du propriétaire, qui a demandé d'avancer en autonomie jusqu'au test local ; réversible tant que le code de l'étape 1 n'est pas fusionné)
 - **Date** : 2026-12-20
 - **Liens** : [0003](0003-temps-reel-serveur-autoritaire.md), [0005](0005-protocole-temps-reel-et-contrat.md), [0007](0007-identite-et-sessions.md), [spike JB-002](../realtime/spike-resultats.md), ticket JB-007
 
