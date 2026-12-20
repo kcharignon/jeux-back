@@ -9,7 +9,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | Ticket | Titre | Dépend de | État |
 |---|---|---|---|
 | [JB-001](tickets/JB-001-cadrage-avec-le-proprietaire.md) | Cadrage : valider les ADR proposés et trancher les questions bloquantes | — | à faire |
-| [JB-002](tickets/JB-002-spike-serveur-websocket-php.md) | Spike : choisir le serveur WebSocket PHP et mesurer la mémoire | JB-001 | à faire |
+| [JB-002](tickets/JB-002-spike-serveur-websocket-php.md) | Spike : choisir le serveur WebSocket PHP et mesurer la mémoire | JB-001 | **fait** (choix : `amphp/websocket-server` 4, voir `docs/realtime/spike-resultats.md`) |
 | [JB-003](tickets/JB-003-squelette-docker-qualite-ci.md) | Squelette : Symfony, Docker de dev, `make`, qualité, CI | JB-001 | **fait** (PR en attente de relecture) |
 | [JB-004](tickets/JB-004-socle-shared.md) | Socle `Shared` : bus de commandes et de requêtes, `Clock`, `UuidGenerator`, `RandomSource`, écouteur d'erreurs `{error:{message}}`, `GET /api/v1/health`, contrat nelmio vérifié, faux serveur `make mock`, doubles de test | JB-003 | **fait** (PR en attente de relecture) |
 | [JB-005](tickets/JB-005-identite-joueur-uuid.md) | `Identite` : joueur temporaire par pseudo, uuid v7, authentificateur `Bearer`, durée de vie 8 h prolongée, `GET /moi`, plafonds (contrat : `docs/api/openapi.json`) | JB-004 | **fait** (branche `feat/jb-005-identite-joueur`) |

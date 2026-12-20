@@ -36,7 +36,7 @@ Décidé le 2026-12-19 : **pas de compte**, joueurs et salles **temporaires** (u
 
 - **Symfony** (dernière mineure stable de la branche 8 à la date d'initialisation, vérifiée à la source, `symfony/*` sur une seule mineure) + PHP stable récent, PostgreSQL, Doctrine, Messenger (deux bus), Security (authentificateur par uuid `Bearer`, ADR 0007 : pas de JWT, pas de cookie), Rate Limiter, Lock. Pas de Twig, pas de Mailer, pas de session serveur.
 - **Tout tourne dans Docker, rien sur l'hôte** : la machine du propriétaire (Windows + WSL 2 + Docker Desktop) n'a **ni `php`, ni `composer`, ni `python3`**. Passer par `make` (`make help`) ; `make sh` ouvre un shell dans le conteneur.
-- Services de développement : `php` (API), `realtime` (WebSocket, même image, mémoire plafonnée), `database` (PostgreSQL). Le choix commun du serveur HTTP et du runtime WebSocket dépend du spike JB-002.
+- Services de développement : `php` (API), `realtime` (WebSocket, même image, mémoire plafonnée), `database` (PostgreSQL). Le temps réel est en pur PHP (`amphp/websocket-server` 4, spike JB-002, `docs/realtime/spike-resultats.md`) sur la même image que l'API.
 - **Ports hauts propres au projet**, jamais 80, 443, 8080, 8443 (déjà pris sur la machine) ; ne jamais arrêter un conteneur qui n'est pas de ce projet.
 - Dépannage (Docker arrêté, fichiers `root`, processus long, `git stash -u`) : `.claude/skills/jeux-dev/references/environnement-dev.md`.
 

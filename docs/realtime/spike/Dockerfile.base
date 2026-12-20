@@ -1,0 +1,6 @@
+FROM composer:2.11.4 AS composer
+FROM dunglas/frankenphp:1.14.2-php8.5.14-bookworm AS base
+RUN install-php-extensions pcntl posix sockets zip && apt-get update -qq && apt-get install -y -qq unzip git >/dev/null && rm -rf /var/lib/apt/lists/*
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+ENV COMPOSER_ALLOW_SUPERUSER=1
+WORKDIR /spike

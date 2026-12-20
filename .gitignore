@@ -42,3 +42,8 @@
 # Outils de qualite
 /.phpunit.cache/
 /.phpstan/
+
+# Prototypes jetables du spike JB-002 : seules les sources sont gardees
+/docs/realtime/spike/*/vendor/
+/docs/realtime/spike/*/composer.json
+/docs/realtime/spike/*/composer.lock

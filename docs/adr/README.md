@@ -8,7 +8,7 @@ Statuts au 2026-12-19 : l'ADR 0001 reflète ce que le propriétaire a décidé. 
 |---|---|---|
 | [0001](0001-deux-depots-un-sous-domaine.md) | Deux dépôts distincts, un sous-domaine, un hébergeur partagé | Accepted |
 | [0002](0002-architecture-hexagonale-cqrs.md) | Architecture hexagonale, DDD, CQRS, contextes étanches | Proposed |
-| [0003](0003-temps-reel-serveur-autoritaire.md) | Temps réel : WebSocket, serveur autoritaire, même code, processus séparé | Proposed |
+| [0003](0003-temps-reel-serveur-autoritaire.md) | Temps réel : WebSocket, serveur autoritaire, même code, processus séparé | Accepted |
 | [0004](0004-moteur-de-regles-et-journal-d-actions.md) | Moteur de règles pur et déterministe, journal d'actions, vue privée | Proposed |
 | [0005](0005-protocole-temps-reel-et-contrat.md) | Protocole temps réel versionné, contrat en JSON Schema | Proposed |
 | [0006](0006-api-rest-v1.md) | API REST `/api/v1`, erreurs en codes, contrat OpenAPI versionné | Proposed |

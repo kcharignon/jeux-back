@@ -52,7 +52,7 @@ Décisions : ADR 0003 (processus, serveur autoritaire), 0005 (protocole), 0007 (
 
 - Pyramide (ADR 0008) : le gros de la logique se prouve **sans** WebSocket (règles pures, handlers unitaires). L'adaptateur se teste avec doubles de bus. **Peu** de tests de bout en bout avec un vrai client sur un serveur éphémère : connexion avec ticket, tour de jeu à deux clients, reprise après coupure, plafond atteint, mauvaise origine, ticket rejoué.
 - Pas de `sleep` réel : minuteries simulées. Un test qui échoue « une fois sur dix » est un défaut du test (ordre des messages, état partagé), pas un test à relancer.
-- Charge : le spike (JB-002) laisse un script de charge reproductible ; le relancer quand le protocole ou la bibliothèque change. Garder les chiffres dans `docs/realtime/`.
+- Charge : le spike (JB-002) laisse un client de charge reproductible (`docs/realtime/spike/client.php`, commandes dans `docs/realtime/spike-resultats.md`) ; le relancer quand le protocole ou la bibliothèque change. Garder les chiffres dans `docs/realtime/`.
 
 ## 7. Diagnostiquer
 

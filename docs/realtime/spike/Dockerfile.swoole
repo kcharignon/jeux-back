@@ -1,0 +1,2 @@
+FROM spike-base
+RUN install-php-extensions swoole

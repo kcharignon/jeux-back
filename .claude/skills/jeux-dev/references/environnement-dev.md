@@ -28,8 +28,8 @@ Corriger la cause (ADR 0010 point 7) plutôt que de répéter le `chown`.
 ## Processus longs et mode « worker »
 
 - Si l'API tourne en mode worker (FrankenPHP, Swoole…), **les services du conteneur survivent entre les requêtes** : un cache dans une propriété statique ou un service « avec mémoire » fuit d'une requête à l'autre. Pas d'état statique ; teste deux requêtes de suite.
-- Le serveur temps réel est **toujours** un processus long (ADR 0003) : après un changement de code, **redémarre-le** (`docker compose restart realtime`), il ne se recharge pas tout seul sauf si le ticket JB-002 a mis en place un rechargement.
-- La connexion à la base d'un processus long meurt si PostgreSQL redémarre : le test de reprise est dans le spike JB-002.
+- Le serveur temps réel est **toujours** un processus long (ADR 0003) : après un changement de code, **redémarre-le** (`docker compose restart realtime`), il ne se recharge pas tout seul.
+- La connexion à la base d'un processus long meurt si PostgreSQL redémarre : le message suivant échoue avec `Doctrine\DBAL\Exception\ConnectionLost`, le d'après réussit (la connexion se rouvre seule). L'adaptateur temps réel attrape `ConnectionLost` et rejoue la commande une fois (essai dans `docs/realtime/spike/coupure_base.php`, résultats dans `docs/realtime/spike-resultats.md`).
 
 ## Git et montages
 

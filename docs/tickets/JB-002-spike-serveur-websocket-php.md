@@ -19,3 +19,10 @@ ADR 0003. Le serveur d'hébergement est petit (peut-être 1 Go de RAM) et partag
 - Un choix argumenté par des chiffres, reproductibles (commandes dans le document).
 - Une estimation « mémoire pour 20 joueurs en même temps » et « pour 100 ».
 - Aucun code du prototype dans `src/`.
+
+## Réalisé (2026-12-20)
+
+- **Choix : `amphp/websocket-server` 4**, repli Workerman 5. Cinq candidats prototypés et mesurés sur l'image du projet (PHP 8.5.14 ZTS) ; tout est dans [`docs/realtime/spike-resultats.md`](../realtime/spike-resultats.md), prototypes jetables dans `docs/realtime/spike/` (hors `src/`, hors qualité).
+- **Mémoire** : ne départage pas les candidats (de 5 à 82 Ko par connexion) ; le noyau Symfony pèse ≈ 43 Mo. Processus temps réel ≈ 60 Mo au repos, ≈ 62 Mo à 20 joueurs, ≈ 68 Mo à 100. Projet entier ≈ 280 Mo.
+- **Découvertes à reprendre dans JB-007** : (1) la connexion de base coupée fait échouer un message (`ConnectionLost`), le suivant réussit : rejouer une fois ; (2) Swoole entrelace les messages dès qu'on active les hooks : écarté en partie pour cela ; (3) Ratchet 0.4.4 émet des `Deprecated` sous PHP 8.5 : écarté ; (4) AMPHP : arrêt propre avec trame de fermeture, mesuré à 3 s pour 450 connexions, `stop_grace_period` ≥ 10 s.
+- ADR 0003 passe à `Accepted` avec ce choix, ADR 0010 point 5 confirmé (aucune extension), ADR 0009 reçoit les chiffres. Reste à faire côté propriétaire : la mémoire déjà utilisée sur le droplet existant, pour trancher A ou B (Q7).
