@@ -11,6 +11,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
         "doctrine/orm": "^3.8",
         "nelmio/api-doc-bundle": "^5.14",
+        "opis/json-schema": "^2.6",
         "symfony/clock": "8.2.*",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",
