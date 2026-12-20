@@ -8,13 +8,14 @@ use App\Salle\Infrastructure\Purge\SallesExpireesPurgeur;
 use App\Salle\Infrastructure\Repository\SallePostgreSQLRepository;
 use App\Tests\Helper\Base\DatabaseTestCase;
 use App\Tests\Helper\Builder\SalleBuilder;
+use App\Tests\Helper\Clock\FrozenClock;
 
 final class SallesExpireesPurgeurTest extends DatabaseTestCase
 {
     public function testSupprimeLesSallesExpireesAvecLeursMembresEtLaisseLesAutres(): void
     {
         // Given une salle creee a 4 h (expiree a midi) avec deux membres, et une salle creee a midi
-        $repository = new SallePostgreSQLRepository($this->connexion());
+        $repository = new SallePostgreSQLRepository($this->connexion(), new FrozenClock('2026-12-20T12:00:00+00:00'));
         $repository->enregistrer(SalleBuilder::uneSalle()->avecId(100)->avecCode('AAAAAA')->creeLe('2026-12-20T04:00:00+00:00')->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build());
         $repository->enregistrer(SalleBuilder::uneSalle()->avecId(101)->avecCode('BBBBBB')->avecMembre(3, 'Chloe')->build());
 

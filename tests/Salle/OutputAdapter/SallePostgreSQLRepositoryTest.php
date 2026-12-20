@@ -6,10 +6,15 @@ namespace App\Tests\Salle\OutputAdapter;
 
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
+use App\Salle\Domain\Model\MembreId;
 use App\Salle\Domain\Model\Pseudo;
+use App\Salle\Domain\Model\Salle;
+use App\Salle\Domain\Model\SalleId;
 use App\Salle\Infrastructure\Repository\SallePostgreSQLRepository;
+use App\Shared\Infrastructure\Persistance\Colonne;
 use App\Tests\Helper\Base\DatabaseTestCase;
 use App\Tests\Helper\Builder\SalleBuilder;
+use App\Tests\Helper\Clock\FrozenClock;
 use App\Tests\Helper\Uuid\ControlledUuidGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
@@ -127,7 +132,7 @@ final class SallePostgreSQLRepositoryTest extends DatabaseTestCase
         $this->expectException(UniqueConstraintViolationException::class);
         $this->repository()->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->build());
         $this->connexion()->executeStatement(
-            "INSERT INTO membre_salle (salle_id, joueur_id, pseudo, cle_pseudo, rejoint_le, est_hote) VALUES (:salle, :joueur, 'Bruno', 'bruno', '2026-12-20 12:01:00', true)",
+            "INSERT INTO membre_salle (salle_id, joueur_id, id_public, pseudo, cle_pseudo, rejoint_le, est_hote) VALUES (:salle, :joueur, 'MEMBREZZ', 'Bruno', 'bruno', '2026-12-20 12:01:00', true)",
             ['salle' => ControlledUuidGenerator::identifiant(100), 'joueur' => ControlledUuidGenerator::identifiant(2)],
         );
     }
@@ -149,14 +154,99 @@ final class SallePostgreSQLRepositoryTest extends DatabaseTestCase
         self::assertNotNull($apres);
         self::assertSame(['Lea', 'Éric', 'Chloe'], array_map(static fn ($m): string => $m->pseudo()->valeur(), $apres->membres()));
         self::assertSame('eric', $this->connexion()->fetchOne('SELECT cle_pseudo FROM membre_salle WHERE joueur_id = :j', ['j' => ControlledUuidGenerator::identifiant(2)]));
-        $apres->rejoindre($this->joueur(4), Pseudo::depuis('Bruno'), new \DateTimeImmutable(self::MIDI));
+        $apres->rejoindre($this->joueur(4), Pseudo::depuis('Bruno'), MembreId::depuis(SalleBuilder::idMembre(4)), new \DateTimeImmutable(self::MIDI));
         $repository->enregistrer($apres);
         self::assertSame(4, $this->compter('membre_salle'));
     }
 
+    public function testLesIdentifiantsPublicsSontGardesEtUnRenommageNeLesChangePas(): void
+    {
+        // Given une salle de deux, enregistree
+        $repository = $this->repository();
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build());
+
+        // When Bruno se renomme et la salle est reenregistree (les membres sont reecrits)
+        $salle = $repository->trouverCourante($this->joueur(2));
+        self::assertNotNull($salle);
+        $salle->renommer($this->joueur(2), Pseudo::depuis('Éric'));
+        $repository->enregistrer($salle);
+
+        // Then les identifiants publics n'ont pas bouge
+        $apres = $repository->trouverParCode(CodeSalle::depuis('K7M2QX'), new \DateTimeImmutable(self::MIDI));
+        self::assertNotNull($apres);
+        self::assertSame(['MEMBREAB', 'MEMBREAC'], array_map(static fn ($m): string => $m->id()->valeur(), $apres->membres()));
+    }
+
+    public function testLaBaseRefuseDeuxMembresAvecLeMemeIdentifiantPublicDansUneSalle(): void
+    {
+        $this->expectException(UniqueConstraintViolationException::class);
+        $repository = $this->repository();
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->build());
+        $this->connexion()->executeStatement(
+            "INSERT INTO membre_salle (salle_id, joueur_id, id_public, pseudo, cle_pseudo, rejoint_le, est_hote) VALUES (:salle, :joueur, 'MEMBREAB', 'Bruno', 'bruno', '2026-12-20 12:01:00', false)",
+            ['salle' => ControlledUuidGenerator::identifiant(100), 'joueur' => ControlledUuidGenerator::identifiant(2)],
+        );
+    }
+
+    public function testUnChangementAnnuleNeLaisseAucunEvenementEtUnChangementValideEnLaisseUnParChangement(): void
+    {
+        // Given une salle creee par Lea (evenement 1 : son arrivee)
+        $repository = $this->repository();
+        $salle = Salle::creer(SalleId::depuis(ControlledUuidGenerator::identifiant(100)), CodeSalle::depuis('K7M2QX'), $this->joueur(1), MembreId::depuis('MEMBREAB'), Pseudo::depuis('Lea'), new \DateTimeImmutable(self::MIDI));
+        $repository->enregistrer($salle);
+
+        // When Bruno arrive puis se renomme, chacun enregistre
+        $salle = $repository->trouverParCode(CodeSalle::depuis('K7M2QX'), new \DateTimeImmutable(self::MIDI));
+        self::assertNotNull($salle);
+        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Bruno'), MembreId::depuis('MEMBREAC'), new \DateTimeImmutable(self::MIDI));
+        $repository->enregistrer($salle);
+        $salle->renommer($this->joueur(2), Pseudo::depuis('Bruno le grand'));
+        $repository->enregistrer($salle);
+        // Et qu'on enregistre une troisieme fois sans rien changer
+        $repository->enregistrer($salle);
+
+        // Then trois evenements, seq 1, 2, 3 sans trou, et le compteur de la salle vaut 3
+        $lignes = $this->connexion()->fetchAllAssociative('SELECT seq, type, donnees FROM evenement_salle WHERE salle_id = :s ORDER BY seq', ['s' => ControlledUuidGenerator::identifiant(100)]);
+        self::assertSame([1, 2, 3], array_map(static fn (array $l): int => Colonne::entier($l['seq']), $lignes));
+        self::assertSame(['membre.arrive', 'membre.arrive', 'membre.renomme'], array_map(static fn (array $l): string => Colonne::texte($l['type']), $lignes));
+        self::assertEquals(['membreId' => 'MEMBREAC', 'pseudo' => 'Bruno le grand'], json_decode(Colonne::texte($lignes[2]['donnees']), true, 512, \JSON_THROW_ON_ERROR));
+        self::assertSame(3, Colonne::entier($this->connexion()->fetchOne('SELECT derniere_seq FROM salle WHERE code = :c', ['c' => 'K7M2QX'])));
+    }
+
+    public function testLeJournalNeGardeQueLesDerniersEvenementsEtSeqNeRecommencePas(): void
+    {
+        // Given une salle ou 502 changements de pseudo ont eu lieu (un par aller-retour)
+        $repository = $this->repository();
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->build());
+        $salle = $repository->trouverCourante($this->joueur(1));
+        self::assertNotNull($salle);
+        for ($i = 0; $i < SallePostgreSQLRepository::EVENEMENTS_GARDES + 2; ++$i) {
+            $salle->renommer($this->joueur(1), Pseudo::depuis('Lea'.(0 === $i % 2 ? 'A' : 'B')));
+            $repository->enregistrer($salle);
+        }
+
+        // Then seuls les 500 derniers sont gardes (seq 3 a 502), le compteur continue
+        self::assertSame(SallePostgreSQLRepository::EVENEMENTS_GARDES, $this->compter('evenement_salle'));
+        self::assertSame(3, Colonne::entier($this->connexion()->fetchOne('SELECT min(seq) FROM evenement_salle')));
+        self::assertSame(502, Colonne::entier($this->connexion()->fetchOne('SELECT max(seq) FROM evenement_salle')));
+        self::assertSame(502, Colonne::entier($this->connexion()->fetchOne('SELECT derniere_seq FROM salle')));
+    }
+
+    public function testSupprimerUneSalleEmporteSonJournal(): void
+    {
+        $repository = $this->repository();
+        $salle = Salle::creer(SalleId::depuis(ControlledUuidGenerator::identifiant(100)), CodeSalle::depuis('K7M2QX'), $this->joueur(1), MembreId::depuis('MEMBREAB'), Pseudo::depuis('Lea'), new \DateTimeImmutable(self::MIDI));
+        $repository->enregistrer($salle);
+        self::assertSame(1, $this->compter('evenement_salle'));
+
+        $repository->supprimer($salle);
+
+        self::assertSame(0, $this->compter('evenement_salle'));
+    }
+
     private function repository(): SallePostgreSQLRepository
     {
-        return new SallePostgreSQLRepository($this->connexion());
+        return new SallePostgreSQLRepository($this->connexion(), new FrozenClock(self::MIDI));
     }
 
     private function joueur(int $numero): JoueurId

@@ -21,7 +21,7 @@ final class LireMoiApiControllerTest extends TestCase
         // Given un joueur courant et une lecture programmee avec une salle
         $id = ControlledUuidGenerator::identifiant(1);
         $requetes = new StubQueryBus();
-        $requetes->repondre(LireMoiQuery::class, new MoiDTO('Léa', new SalleCouranteDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Léa', true, true)])));
+        $requetes->repondre(LireMoiQuery::class, new MoiDTO('Léa', new SalleCouranteDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Léa', true, true)])));
 
         // When le joueur lit « moi »
         $reponse = (new LireMoiApiController($requetes))(new JoueurAuthentifie($id, 'Léa'));

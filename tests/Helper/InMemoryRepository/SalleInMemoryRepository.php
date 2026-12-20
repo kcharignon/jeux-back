@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Helper\InMemoryRepository;
 
+use App\Salle\Domain\Event\EvenementSalle;
 use App\Salle\Domain\Interface\SalleRepository;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
@@ -17,6 +18,8 @@ final class SalleInMemoryRepository implements SalleRepository
 {
     /** @var array<string, Salle> par code */
     private array $salles = [];
+    /** @var array<string, list<EvenementSalle>> par code, dans l'ordre d'ecriture (le journal, sans `seq`) */
+    private array $journal = [];
     private int $enregistrements = 0;
     private bool $plusAucunCodeLibre = false;
 
@@ -45,6 +48,10 @@ final class SalleInMemoryRepository implements SalleRepository
 
     public function enregistrer(Salle $salle): void
     {
+        // Comme le vrai repository : les evenements sortent de l'agregat et vont au journal, la copie gardee n'en porte plus.
+        foreach ($salle->tirerEvenements() as $evenement) {
+            $this->journal[$salle->code()->valeur()][] = $evenement;
+        }
         $this->salles[$salle->code()->valeur()] = clone $salle;
         ++$this->enregistrements;
     }
@@ -64,6 +71,18 @@ final class SalleInMemoryRepository implements SalleRepository
     public function lire(string $code): ?Salle
     {
         return $this->salles[$code] ?? null;
+    }
+
+    /** @return list<EvenementSalle> le journal de la salle, dans l'ordre */
+    public function evenements(string $code): array
+    {
+        return $this->journal[$code] ?? [];
+    }
+
+    /** @return list<string> les codes des salles gardees */
+    public function codes(): array
+    {
+        return array_keys($this->salles);
     }
 
     public function nombreDeSalles(): int

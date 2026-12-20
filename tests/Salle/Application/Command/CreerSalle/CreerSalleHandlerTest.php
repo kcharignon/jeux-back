@@ -8,6 +8,7 @@ use App\Salle\Application\Command\CreerSalle\CreerSalleCommand;
 use App\Salle\Application\Command\CreerSalle\CreerSalleHandler;
 use App\Salle\Domain\Exception\SalleException;
 use App\Salle\Domain\Model\CodeSalle;
+use App\Salle\Domain\Model\MembreId;
 use App\Salle\Domain\Service\QuitterLaSalleCourante;
 use App\Tests\Helper\Builder\SalleBuilder;
 use App\Tests\Helper\Clock\FrozenClock;
@@ -105,6 +106,22 @@ final class CreerSalleHandlerTest extends TestCase
         // Then elle prend le deuxieme code, la premiere salle est intacte
         self::assertSame(['Lea'], $this->salles->pseudos($second));
         self::assertSame(['Eve'], $this->salles->pseudos($premier));
+    }
+
+    public function testLaCreationEcritLArriveeDeLHoteAuJournalAvecUnIdentifiantPublic(): void
+    {
+        // When un joueur cree une salle
+        $this->handler()(new CreerSalleCommand(ControlledUuidGenerator::identifiant(1), 'Lea'));
+
+        // Then le journal commence par son arrivee, hote, sans uuid de joueur
+        self::assertCount(1, $this->salles->codes());
+        $evenements = $this->salles->evenements($this->salles->codes()[0]);
+        self::assertCount(1, $evenements);
+        self::assertSame('membre.arrive', $evenements[0]->type());
+        $alea = new SeededRandomSource(1);
+        CodeSalle::tirer($alea);
+        $id = MembreId::tirer($alea)->valeur();
+        self::assertSame(['membre' => ['id' => $id, 'pseudo' => 'Lea', 'estHote' => true]], $evenements[0]->donnees());
     }
 
     public function testSiAucunCodeNEstLibreLaCreationEchoueProprement(): void

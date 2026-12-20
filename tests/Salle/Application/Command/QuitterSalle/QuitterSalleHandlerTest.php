@@ -23,6 +23,20 @@ final class QuitterSalleHandlerTest extends TestCase
         $this->horloge = new FrozenClock('2026-12-20T12:00:00+00:00');
     }
 
+    public function testLeDepartDeLHoteEstAuJournalAvecSonSuccesseur(): void
+    {
+        // Given Lea (hote) et Bruno
+        $this->salles->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build());
+
+        // When Lea quitte
+        (new QuitterSalleHandler($this->salles, $this->horloge))(new QuitterSalleCommand('K7M2QX', ControlledUuidGenerator::identifiant(1)));
+
+        // Then le journal designe Bruno comme nouvel hote, par identifiants publics
+        $evenements = $this->salles->evenements('K7M2QX');
+        self::assertSame(['membre.parti'], array_map(static fn ($e): string => $e->type(), $evenements));
+        self::assertSame(['membreId' => 'MEMBREAB', 'nouvelHoteId' => 'MEMBREAC'], $evenements[0]->donnees());
+    }
+
     public function testUnMembreOrdinairePartEtLaSalleResteAvecLeMemeHote(): void
     {
         $this->salles->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build());

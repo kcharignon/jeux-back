@@ -17,7 +17,7 @@ final class SalleBuilder
     private string $code = 'K7M2QX';
     private \DateTimeImmutable $creeLe;
     private int $capacite = 8;
-    /** @var list<array{joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}> */
+    /** @var list<array{id: string, joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}> */
     private array $membres = [];
 
     private function __construct()
@@ -63,6 +63,7 @@ final class SalleBuilder
     public function avecMembre(int $numeroJoueur, string $pseudo): self
     {
         $this->membres[] = [
+            'id' => self::idMembre($numeroJoueur),
             'joueurId' => ControlledUuidGenerator::identifiant($numeroJoueur),
             'pseudo' => $pseudo,
             'rejointLe' => $this->creeLe->modify('+'.count($this->membres).' minutes'),
@@ -82,10 +83,18 @@ final class SalleBuilder
         return $this;
     }
 
+    /** L'identifiant public du membre du joueur `$numeroJoueur` : `MEMBREAB` pour 1, `MEMBREAC` pour 2... (jamais de 0, 1, I, L, O). */
+    public static function idMembre(int $numeroJoueur): string
+    {
+        $lettres = 'ABCDEFGHJK';
+
+        return 'MEMBRE'.$lettres[intdiv($numeroJoueur, 10) % 10].$lettres[$numeroJoueur % 10];
+    }
+
     public function build(): Salle
     {
         $membres = [] === $this->membres
-            ? [['joueurId' => ControlledUuidGenerator::identifiant(1), 'pseudo' => 'Lea', 'rejointLe' => $this->creeLe, 'estHote' => true]]
+            ? [['id' => self::idMembre(1), 'joueurId' => ControlledUuidGenerator::identifiant(1), 'pseudo' => 'Lea', 'rejointLe' => $this->creeLe, 'estHote' => true]]
             : $this->membres;
 
         return Salle::charger([

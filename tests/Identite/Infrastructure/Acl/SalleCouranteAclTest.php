@@ -21,7 +21,7 @@ final class SalleCouranteAclTest extends TestCase
         // Given une salle rendue par le contexte Salle
         $id = ControlledUuidGenerator::identifiant(1);
         $requetes = new StubQueryBus();
-        $requetes->repondre(LireSalleCouranteQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDeSalleDTO('Léa', true, true), new JoueurDeSalleDTO('Bruno', false, false)]));
+        $requetes->repondre(LireSalleCouranteQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDeSalleDTO('MEMBREAB', 'Léa', true, true), new JoueurDeSalleDTO('MEMBREAC', 'Bruno', false, false)]));
 
         // When Identite la lit pour le joueur
         $salle = (new SalleCouranteAcl($requetes))->lire($id);
@@ -29,7 +29,7 @@ final class SalleCouranteAclTest extends TestCase
         // Then elle est traduite champ pour champ dans ses propres DTO, apres la requete publiee par Salle
         self::assertEquals([new LireSalleCouranteQuery($id)], $requetes->requetes());
         self::assertEquals(
-            new SalleCouranteDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Léa', true, true), new JoueurDansSalleDTO('Bruno', false, false)]),
+            new SalleCouranteDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Léa', true, true), new JoueurDansSalleDTO('MEMBREAC', 'Bruno', false, false)]),
             $salle,
         );
     }

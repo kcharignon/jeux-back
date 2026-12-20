@@ -11,7 +11,9 @@ use App\Salle\Domain\Service\QuitterLaSalleCourante;
 use App\Tests\Helper\Builder\SalleBuilder;
 use App\Tests\Helper\Clock\FrozenClock;
 use App\Tests\Helper\InMemoryRepository\SalleInMemoryRepository;
+use App\Tests\Helper\Random\SeededRandomSource;
 use App\Tests\Helper\Spy\ProlongationJoueurSpy;
+use App\Salle\Domain\Model\MembreId;
 use App\Tests\Helper\Uuid\ControlledUuidGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -41,6 +43,14 @@ final class RejoindreSalleHandlerTest extends TestCase
         self::assertSame(['Lea', 'Bruno'], $this->salles->pseudos('K7M2QX'));
         self::assertSame('Lea', $this->salles->hote('K7M2QX'));
         self::assertEquals([[ControlledUuidGenerator::identifiant(2), new \DateTimeImmutable('2026-12-20T20:00:00+00:00')]], $this->prolongation->appels());
+
+        // Et un evenement d'arrivee porte son identifiant public (tire par RandomSource), jamais son uuid
+        $evenements = $this->salles->evenements('K7M2QX');
+        self::assertCount(1, $evenements);
+        self::assertSame('membre.arrive', $evenements[0]->type());
+        $id = MembreId::tirer(new SeededRandomSource(1))->valeur();
+        self::assertSame(['membre' => ['id' => $id, 'pseudo' => 'Bruno', 'estHote' => false]], $evenements[0]->donnees());
+        self::assertStringNotContainsString(ControlledUuidGenerator::identifiant(2), json_encode($evenements[0]->donnees(), \JSON_THROW_ON_ERROR));
     }
 
     public function testLeRetourDUnMembreNeChangeRienEtIgnoreLePseudoEnvoye(): void
@@ -57,6 +67,7 @@ final class RejoindreSalleHandlerTest extends TestCase
         self::assertSame(['Lea', 'Bruno'], $this->salles->pseudos('K7M2QX'));
         self::assertSame($avant, $this->salles->nombreDEnregistrements());
         self::assertSame([], $this->prolongation->appels());
+        self::assertSame([], $this->salles->evenements('K7M2QX'));
     }
 
     public function testLeJoueurQuitteSonAncienneSalleEnEnRejoignantUneAutre(): void
@@ -88,6 +99,7 @@ final class RejoindreSalleHandlerTest extends TestCase
         self::assertSame(['Zoe', 'Yan'], $this->salles->pseudos('AAAAAA'));
         self::assertSame($avant, $this->salles->nombreDEnregistrements());
         self::assertSame([], $this->prolongation->appels());
+        self::assertSame([], $this->salles->evenements('K7M2QX'));
     }
 
     public function testUnPseudoDejaPrisRefuseEtLAncienneSalleResteIntacte(): void
@@ -168,6 +180,6 @@ final class RejoindreSalleHandlerTest extends TestCase
 
     private function handler(): RejoindreSalleHandler
     {
-        return new RejoindreSalleHandler($this->salles, new QuitterLaSalleCourante($this->salles), $this->prolongation, $this->horloge);
+        return new RejoindreSalleHandler($this->salles, new QuitterLaSalleCourante($this->salles), $this->prolongation, $this->horloge, new SeededRandomSource(1));
     }
 }

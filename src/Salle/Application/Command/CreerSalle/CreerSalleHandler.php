@@ -8,6 +8,7 @@ use App\Salle\Application\Port\ProlongationJoueur;
 use App\Salle\Domain\Interface\SalleRepository;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
+use App\Salle\Domain\Model\MembreId;
 use App\Salle\Domain\Model\Pseudo;
 use App\Salle\Domain\Model\Salle;
 use App\Salle\Domain\Model\SalleId;
@@ -39,7 +40,7 @@ final readonly class CreerSalleHandler
         $pseudo = Pseudo::depuis($commande->pseudo);
         $maintenant = $this->horloge->maintenant();
 
-        $salle = Salle::creer(SalleId::depuis($this->uuid->generer()), $this->codeLibre(), $joueur, $pseudo, $maintenant);
+        $salle = Salle::creer(SalleId::depuis($this->uuid->generer()), $this->codeLibre(), $joueur, MembreId::tirer($this->alea), $pseudo, $maintenant);
 
         $this->depart->quitter($joueur);
         $this->salles->enregistrer($salle);

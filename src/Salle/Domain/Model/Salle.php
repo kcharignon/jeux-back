@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Salle\Domain\Model;
 
+use App\Salle\Domain\Event\EvenementSalle;
+use App\Salle\Domain\Event\MembreArrive;
+use App\Salle\Domain\Event\MembreParti;
+use App\Salle\Domain\Event\MembreRenomme;
 use App\Salle\Domain\Exception\SalleException;
 
 /**
@@ -11,6 +15,9 @@ use App\Salle\Domain\Exception\SalleException;
  * gardes dans l'ordre d'arrivee ; quand l'hote part, le plus ancien des autres le devient ; la salle vide n'existe plus.
  * Un joueur n'est que dans UNE salle : c'est une regle de la base (`membre_salle.joueur_id` est la cle), et le service
  * `QuitterLaSalleCourante` la respecte avant d'entrer dans une autre.
+ *
+ * Chaque changement visible des autres membres (arrivee, depart, renommage) leve un evenement (ADR 0011) que le repository
+ * tire et ecrit au journal dans la meme transaction : `tirerEvenements()`.
  */
 final class Salle
 {
@@ -25,19 +32,29 @@ final class Salle
         private readonly \DateTimeImmutable $expireLe,
         private readonly int $capacite,
         private array $membres,
+        /** @var list<EvenementSalle> en attente d'ecriture au journal */
+        private array $evenements = [],
     ) {
     }
 
     /** Le createur est l'hote ; la salle expire 8 h apres sa creation, quoi qu'il arrive ensuite. */
-    public static function creer(SalleId $id, CodeSalle $code, JoueurId $hote, Pseudo $pseudo, \DateTimeImmutable $maintenant): self
+    public static function creer(SalleId $id, CodeSalle $code, JoueurId $hote, MembreId $idHote, Pseudo $pseudo, \DateTimeImmutable $maintenant): self
     {
-        return new self($id, $code, $maintenant, $maintenant->modify(self::DUREE_DE_VIE), self::CAPACITE, [new Membre($hote, $pseudo, $maintenant, true)]);
+        return new self(
+            $id,
+            $code,
+            $maintenant,
+            $maintenant->modify(self::DUREE_DE_VIE),
+            self::CAPACITE,
+            [new Membre($idHote, $hote, $pseudo, $maintenant, true)],
+            [new MembreArrive($idHote, $pseudo, true)],
+        );
     }
 
     /**
      * Reserve a l'infrastructure et aux builders de test.
      *
-     * @param array{id: string, code: string, creeLe: \DateTimeImmutable, expireLe: \DateTimeImmutable, capacite: int, membres: list<array{joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}>} $donnees
+     * @param array{id: string, code: string, creeLe: \DateTimeImmutable, expireLe: \DateTimeImmutable, capacite: int, membres: list<array{id: string, joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}>} $donnees
      */
     public static function charger(array $donnees): self
     {
@@ -48,7 +65,7 @@ final class Salle
             $donnees['expireLe'],
             $donnees['capacite'],
             array_map(
-                static fn (array $membre): Membre => new Membre(JoueurId::depuis($membre['joueurId']), Pseudo::depuis($membre['pseudo']), $membre['rejointLe'], $membre['estHote']),
+                static fn (array $membre): Membre => new Membre(MembreId::depuis($membre['id']), JoueurId::depuis($membre['joueurId']), Pseudo::depuis($membre['pseudo']), $membre['rejointLe'], $membre['estHote']),
                 $donnees['membres'],
             ),
         );
@@ -59,7 +76,7 @@ final class Salle
      *
      * @throws SalleException `SALLE_PLEINE`, ou `PSEUDO_DEJA_PRIS` (la salle est alors inchangee)
      */
-    public function rejoindre(JoueurId $joueur, Pseudo $pseudo, \DateTimeImmutable $maintenant): void
+    public function rejoindre(JoueurId $joueur, Pseudo $pseudo, MembreId $id, \DateTimeImmutable $maintenant): void
     {
         if ($this->aMembre($joueur)) {
             return;
@@ -72,7 +89,8 @@ final class Salle
                 throw SalleException::pseudoDejaPris();
             }
         }
-        $this->membres[] = new Membre($joueur, $pseudo, $maintenant, false);
+        $this->membres[] = new Membre($id, $joueur, $pseudo, $maintenant, false);
+        $this->evenements[] = new MembreArrive($id, $pseudo, false);
     }
 
     /**
@@ -83,7 +101,8 @@ final class Salle
      */
     public function renommer(JoueurId $joueur, Pseudo $pseudo): void
     {
-        if (!$this->aMembre($joueur)) {
+        $renomme = $this->membre($joueur);
+        if (null === $renomme) {
             return;
         }
         foreach ($this->membres as $membre) {
@@ -91,6 +110,11 @@ final class Salle
                 throw SalleException::pseudoDejaPris();
             }
         }
+        // Meme pseudo, lettre pour lettre : rien ne change, donc aucun evenement.
+        if ($renomme->pseudo()->valeur() === $pseudo->valeur()) {
+            return;
+        }
+        $this->evenements[] = new MembreRenomme($renomme->id(), $pseudo);
         $this->membres = array_map(
             static fn (Membre $membre): Membre => $membre->joueurId()->estLe($joueur) ? $membre->avecPseudo($pseudo) : $membre,
             $this->membres,
@@ -105,9 +129,25 @@ final class Salle
             return;
         }
         $this->membres = array_values(array_filter($this->membres, static fn (Membre $membre): bool => !$membre->joueurId()->estLe($joueur)));
+        $nouvelHote = null;
         if ($partant->estHote() && [] !== $this->membres) {
             $this->membres[0] = $this->membres[0]->devenirHote();
+            $nouvelHote = $this->membres[0]->id();
         }
+        $this->evenements[] = new MembreParti($partant->id(), $nouvelHote);
+    }
+
+    /**
+     * Les evenements leves depuis le chargement, dans l'ordre ; la liste est videe (un evenement n'est ecrit qu'une fois).
+     *
+     * @return list<EvenementSalle>
+     */
+    public function tirerEvenements(): array
+    {
+        $evenements = $this->evenements;
+        $this->evenements = [];
+
+        return $evenements;
     }
 
     public function aMembre(JoueurId $joueur): bool

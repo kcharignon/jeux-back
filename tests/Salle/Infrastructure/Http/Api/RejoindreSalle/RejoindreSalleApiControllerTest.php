@@ -32,7 +32,7 @@ final class RejoindreSalleApiControllerTest extends TestCase
     {
         $this->commandes = new SpyCommandBus();
         $this->requetes = new StubQueryBus();
-        $this->requetes->repondre(LireSalleQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Léa', true, true)]));
+        $this->requetes->repondre(LireSalleQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Léa', true, true)]));
         $this->joueur = new JoueurAuthentifie(ControlledUuidGenerator::identifiant(2), 'Bruno');
     }
 
@@ -47,7 +47,7 @@ final class RejoindreSalleApiControllerTest extends TestCase
         self::assertSame(200, $reponse->getStatusCode());
         $corps = json_decode((string) $reponse->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($corps);
-        self::assertSame(['code', 'capacite', 'expireLe', 'joueurs'], array_keys($corps));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($corps));
     }
 
     public function testLePseudoDuCorpsRemplaceCeluiDuJoueur(): void

@@ -24,7 +24,7 @@ final class LireMoiQueryHandlerTest extends TestCase
         $id = ControlledUuidGenerator::identifiant(1);
         $joueurs = new JoueurInMemoryLoader();
         $joueurs->programmer(new JoueurActifDTO($id, 'Léa', new \DateTimeImmutable('2026-12-20T20:00:00+00:00')));
-        $salle = new SalleCouranteDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Léa', true, true)]);
+        $salle = new SalleCouranteDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Léa', true, true)]);
         $salles = new SalleCouranteInMemoryLoader();
         $salles->programmer($salle);
 

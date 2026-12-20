@@ -44,8 +44,17 @@ final class ParcoursChangerPseudoTest extends ApiTestCase
         self::assertSame('Bruno le grand', $moi['pseudo']);
         self::assertSame(
             [['pseudo' => 'Alice', 'estHote' => true, 'estMoi' => false], ['pseudo' => 'Bruno le grand', 'estHote' => false, 'estMoi' => true]],
-            $this->joueursDe($moi['salleCourante']),
+            $this->sansId($this->joueursDe($moi['salleCourante'])),
         );
+
+        // Et son identifiant public n'a pas bouge, le journal de la salle compte ses trois evenements (Alice arrive, Bruno arrive, Bruno se renomme)
+        $avant = $this->json($this->appeler('GET', '/api/v1/salles/'.$code, null, $this->bearer($alice)));
+        self::assertSame(3, $avant['seq']);
+        self::assertIsArray($moi['salleCourante']);
+        self::assertSame(3, $moi['salleCourante']['seq']);
+        $ids = array_column($this->joueursDe($avant), 'id');
+        self::assertCount(2, $ids);
+        self::assertNotSame($ids[0], $ids[1]);
 
         // Et Alice le voit aussi en relisant la salle
         $vueAlice = $this->json($this->appeler('GET', '/api/v1/salles/'.$code, null, $this->bearer($alice)));
@@ -100,7 +109,7 @@ final class ParcoursChangerPseudoTest extends ApiTestCase
         self::assertSame(200, $reponse->getStatusCode());
         self::assertSame(
             [['pseudo' => 'Bruno', 'estHote' => true, 'estMoi' => true], ['pseudo' => 'Brutus', 'estHote' => false, 'estMoi' => false]],
-            $this->joueursDe($this->json($reponse)['salleCourante']),
+            $this->sansId($this->joueursDe($this->json($reponse)['salleCourante'])),
         );
         self::assertNotSame('', $code);
     }
@@ -195,6 +204,24 @@ final class ParcoursChangerPseudoTest extends ApiTestCase
         $joueurs = $salle['joueurs'];
 
         return $joueurs;
+    }
+
+    /**
+     * Chaque membre porte un identifiant public de 8 caracteres (ADR 0011), tire au hasard : on le verifie puis on l'ecarte.
+     *
+     * @param list<array<string, mixed>> $joueurs
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sansId(array $joueurs): array
+    {
+        return array_map(static function (array $joueur): array {
+            self::assertIsString($joueur['id']);
+            self::assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/D', $joueur['id']);
+            unset($joueur['id']);
+
+            return $joueur;
+        }, $joueurs);
     }
 
     private function pseudoStocke(string $uuid): string

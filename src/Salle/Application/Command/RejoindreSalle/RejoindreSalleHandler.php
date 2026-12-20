@@ -9,9 +9,11 @@ use App\Salle\Domain\Exception\SalleException;
 use App\Salle\Domain\Interface\SalleRepository;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
+use App\Salle\Domain\Model\MembreId;
 use App\Salle\Domain\Model\Pseudo;
 use App\Salle\Domain\Service\QuitterLaSalleCourante;
 use App\Shared\Domain\Interface\Clock;
+use App\Shared\Domain\Interface\RandomSource;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -22,6 +24,7 @@ final readonly class RejoindreSalleHandler
         private QuitterLaSalleCourante $depart,
         private ProlongationJoueur $prolongation,
         private Clock $horloge,
+        private RandomSource $alea,
     ) {
     }
 
@@ -39,7 +42,7 @@ final readonly class RejoindreSalleHandler
         }
 
         // Le domaine refuse (salle pleine, pseudo pris) AVANT que le joueur ne quitte son ancienne salle : rien ne bouge.
-        $salle->rejoindre($joueur, Pseudo::depuis($commande->pseudo), $maintenant);
+        $salle->rejoindre($joueur, Pseudo::depuis($commande->pseudo), MembreId::tirer($this->alea), $maintenant);
 
         $this->depart->quitter($joueur);
         $this->salles->enregistrer($salle);

@@ -8,6 +8,7 @@ use App\Salle\Infrastructure\Loader\SallePostgreSQLLoader;
 use App\Salle\Infrastructure\Repository\SallePostgreSQLRepository;
 use App\Tests\Helper\Base\DatabaseTestCase;
 use App\Tests\Helper\Builder\SalleBuilder;
+use App\Tests\Helper\Clock\FrozenClock;
 use App\Tests\Helper\Uuid\ControlledUuidGenerator;
 
 final class SallePostgreSQLLoaderTest extends DatabaseTestCase
@@ -30,6 +31,8 @@ final class SallePostgreSQLLoaderTest extends DatabaseTestCase
         self::assertSame(['Léa', 'Bruno', 'Chloé'], array_map(static fn ($j): string => $j->pseudo, $dto->joueurs));
         self::assertSame([false, true, false], array_map(static fn ($j): bool => $j->estMoi, $dto->joueurs));
         self::assertSame([true, false, false], array_map(static fn ($j): bool => $j->estHote, $dto->joueurs));
+        self::assertSame(['MEMBREAB', 'MEMBREAC', 'MEMBREAD'], array_map(static fn ($j): string => $j->id, $dto->joueurs));
+        self::assertSame(0, $dto->seq, 'une salle chargee par le builder n\'a encore aucun evenement');
         self::assertTrue($dto->demandeurEstMembre());
     }
 
@@ -44,7 +47,7 @@ final class SallePostgreSQLLoaderTest extends DatabaseTestCase
         $json = json_encode($dto, JSON_THROW_ON_ERROR);
         $decode = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($decode);
-        self::assertSame(['code', 'capacite', 'expireLe', 'joueurs'], array_keys($decode));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($decode));
         self::assertStringNotContainsString('018f0000', $json);
     }
 
@@ -98,6 +101,6 @@ final class SallePostgreSQLLoaderTest extends DatabaseTestCase
 
     private function enregistrer(\App\Salle\Domain\Model\Salle $salle): void
     {
-        (new SallePostgreSQLRepository($this->connexion()))->enregistrer($salle);
+        (new SallePostgreSQLRepository($this->connexion(), new FrozenClock('2026-12-20T12:00:00+00:00')))->enregistrer($salle);
     }
 }

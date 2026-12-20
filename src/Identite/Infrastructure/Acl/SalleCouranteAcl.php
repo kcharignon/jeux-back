@@ -32,8 +32,9 @@ final readonly class SalleCouranteAcl implements SalleCouranteLoader
             $salle->code,
             $salle->capacite,
             $salle->expireLe,
+            $salle->seq,
             array_map(
-                static fn (\App\Salle\Application\Query\LireSalle\JoueurDansSalleDTO $joueur): JoueurDansSalleDTO => new JoueurDansSalleDTO($joueur->pseudo, $joueur->estHote, $joueur->estMoi),
+                static fn (\App\Salle\Application\Query\LireSalle\JoueurDansSalleDTO $joueur): JoueurDansSalleDTO => new JoueurDansSalleDTO($joueur->id, $joueur->pseudo, $joueur->estHote, $joueur->estMoi),
                 $salle->joueurs,
             ),
         );
