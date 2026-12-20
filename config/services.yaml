@@ -27,6 +27,7 @@ services:
             - '../src/*/Infrastructure/Entity/'
             # Objets de transport : commandes, requetes, DTO.
             - '../src/*/Application/Command/*/*Command.php'
+            - '../src/*/Application/Command/*/*DTO.php'
             - '../src/*/Application/Query/*/*Query.php'
             - '../src/*/Application/Query/*/*DTO.php'
 
