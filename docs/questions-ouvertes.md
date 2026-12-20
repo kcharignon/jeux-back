@@ -10,7 +10,7 @@ Règle du produit : **ne demander que ce qui est bloquant**. Quand un choix a un
 | Q4 | Langue du produit ? | Français seul, tutoiement | Non | — |
 | Q5 | Garder l'historique des parties et des classements ? | Non au départ ; le journal d'actions est gardé 30 jours pour comprendre une réclamation | Non | — |
 | Q6 | Chat entre joueurs ? | Non au départ (les joueurs sont ensemble en vocal par ailleurs) | Non | — |
-| Q7 | Où héberger : sur le droplet existant (A) ou un droplet dédié (B) ? (ADR 0009) | Décider après la mesure de mémoire du spike JB-002 ; B si la mémoire est serrée | **Oui** pour JB-010 | — |
+| Q7 | Où héberger : sur le droplet existant (A) ou un droplet dédié (B) ? (ADR 0009) | Décider avec la mesure du spike JB-002 (fait : le projet pèse ≈ 280 Mo, voir `docs/realtime/spike-resultats.md`) ; il manque la mémoire déjà utilisée sur le droplet existant : B si elle dépasse ≈ 70 % de la RAM avec ce projet | **Oui** pour JB-010 | — |
 | Q8 | Nom et logo du produit | « Soirée jeux », sans logo au départ ; le propriétaire pourra fournir un logo | Non | — |
 | Q9 | Un déploiement peut-il interrompre une soirée en cours ? | Non : déployer hors des soirées, les parties reprennent de toute façon (ADR 0004 et 0005) | Non | — |
 | Q10 | Filtre de pseudos grossiers ? | Non au départ | Non | — |

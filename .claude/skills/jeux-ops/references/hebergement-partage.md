@@ -17,7 +17,7 @@ Une commande à la fois, avec le but :
 4. « Le serveur a-t-il déjà manqué de mémoire ? » → `dmesg -T | grep -i -E "out of memory|oom" | tail`
 5. « Y a-t-il un espace d'échange (swap) ? » → `swapon --show`
 
-Comparer à l'estimation de mémoire du spike JB-002 (« 20 joueurs » et « 100 joueurs »). Règle de départ de l'ADR : si l'existant + ce projet dépassent environ **70 %** de la RAM, choisir B ou redimensionner.
+Comparer à l'estimation de mémoire du spike JB-002 (`docs/realtime/spike-resultats.md` : projet entier ≈ 280 Mo, dont temps réel ≈ 62 Mo pour 20 joueurs et ≈ 68 Mo pour 100). Règle de départ de l'ADR : si l'existant + ce projet dépassent environ **70 %** de la RAM, choisir B ou redimensionner.
 
 ## 3. Choix A — même droplet
 
