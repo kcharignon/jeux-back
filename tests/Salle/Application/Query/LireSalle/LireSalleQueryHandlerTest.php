@@ -20,7 +20,7 @@ final class LireSalleQueryHandlerTest extends TestCase
     {
         // Given une salle dont le demandeur est membre
         $joueur = ControlledUuidGenerator::identifiant(1);
-        $salle = new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Lea', true, true), new JoueurDansSalleDTO('Bruno', false, false)]);
+        $salle = new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Lea', true, true), new JoueurDansSalleDTO('MEMBREAC', 'Bruno', false, false)]);
         $loader = new SalleInMemoryLoader();
         $loader->programmerParCode($salle);
         $horloge = new FrozenClock();
@@ -37,7 +37,7 @@ final class LireSalleQueryHandlerTest extends TestCase
     {
         // Given une salle ou personne n'est « moi »
         $loader = new SalleInMemoryLoader();
-        $loader->programmerParCode(new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Lea', true, false)]));
+        $loader->programmerParCode(new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Lea', true, false)]));
 
         $this->attendre('PAS_DANS_LA_SALLE', new LireSalleQueryHandler($loader, new FrozenClock()), 'K7M2QX');
     }

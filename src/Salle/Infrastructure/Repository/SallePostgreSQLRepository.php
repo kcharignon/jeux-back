@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Salle\Infrastructure\Repository;
 
+use App\Salle\Domain\Event\EvenementSalle;
 use App\Salle\Domain\Interface\SalleRepository;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
 use App\Salle\Domain\Model\Salle;
+use App\Shared\Domain\Interface\Clock;
 use App\Shared\Infrastructure\Persistance\Colonne;
 use App\Shared\Infrastructure\Persistance\InstantSql;
 use Doctrine\DBAL\Connection;
@@ -17,10 +19,17 @@ use Doctrine\DBAL\Connection;
  * `FOR UPDATE` sur la ligne de la salle : la capacite et l'unicite des pseudos sont verifiees par le domaine sous ce
  * verrou. Les contraintes de la base (un joueur dans une seule salle, un pseudo par salle, un hote par salle) sont le
  * filet de securite si un code oublie le verrou.
+ *
+ * Les evenements leves par l'agregat sont ecrits au journal `evenement_salle` DANS LA MEME TRANSACTION (ADR 0011) : un
+ * changement annule n'emet rien, un evenement n'existe jamais sans son changement. `seq` n'a pas de trou : il vient du
+ * compteur `salle.derniere_seq`, incremente sous le verrou de la ligne de la salle.
  */
 final readonly class SallePostgreSQLRepository implements SalleRepository
 {
-    public function __construct(private Connection $connexion)
+    /** Evenements gardes par salle : un client plus en retard recoit un instantane (ADR 0011 point 7). */
+    public const EVENEMENTS_GARDES = 500;
+
+    public function __construct(private Connection $connexion, private Clock $horloge)
     {
     }
 
@@ -70,11 +79,12 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
         $this->connexion->executeStatement('DELETE FROM membre_salle WHERE salle_id = :salle', ['salle' => $salle->id()->valeur()]);
         foreach ($salle->membres() as $membre) {
             $this->connexion->executeStatement(
-                'INSERT INTO membre_salle (salle_id, joueur_id, pseudo, cle_pseudo, rejoint_le, est_hote)
-                 VALUES (:salle, :joueur, :pseudo, :cle, :rejoint_le, :est_hote)',
+                'INSERT INTO membre_salle (salle_id, joueur_id, id_public, pseudo, cle_pseudo, rejoint_le, est_hote)
+                 VALUES (:salle, :joueur, :id_public, :pseudo, :cle, :rejoint_le, :est_hote)',
                 [
                     'salle' => $salle->id()->valeur(),
                     'joueur' => $membre->joueurId()->valeur(),
+                    'id_public' => $membre->id()->valeur(),
                     'pseudo' => $membre->pseudo()->valeur(),
                     'cle' => $membre->pseudo()->cle(),
                     'rejoint_le' => InstantSql::versSql($membre->rejointLe()),
@@ -83,6 +93,34 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
                 ['est_hote' => \Doctrine\DBAL\ParameterType::BOOLEAN],
             );
         }
+
+        $this->journaliser($salle, $salle->tirerEvenements());
+    }
+
+    /** @param list<EvenementSalle> $evenements */
+    private function journaliser(Salle $salle, array $evenements): void
+    {
+        if ([] === $evenements) {
+            return;
+        }
+
+        $id = $salle->id()->valeur();
+        $derniere = Colonne::entier($this->connexion->fetchOne(
+            'UPDATE salle SET derniere_seq = derniere_seq + :n WHERE id = :id RETURNING derniere_seq',
+            ['n' => count($evenements), 'id' => $id],
+        ));
+        $instant = InstantSql::versSql($this->horloge->maintenant());
+        $seq = $derniere - count($evenements);
+        foreach ($evenements as $evenement) {
+            $this->connexion->executeStatement(
+                'INSERT INTO evenement_salle (salle_id, seq, type, donnees, cree_le) VALUES (:salle, :seq, :type, CAST(:donnees AS jsonb), :cree_le)',
+                ['salle' => $id, 'seq' => ++$seq, 'type' => $evenement->type(), 'donnees' => json_encode($evenement->donnees(), \JSON_THROW_ON_ERROR), 'cree_le' => $instant],
+            );
+        }
+        $this->connexion->executeStatement('DELETE FROM evenement_salle WHERE salle_id = :salle AND seq <= :limite', ['salle' => $id, 'limite' => $derniere - self::EVENEMENTS_GARDES]);
+
+        // Livre a la validation de la transaction : le processus temps réel se reveille, relit le journal et diffuse. Le code suffit, aucune donnee ne voyage.
+        $this->connexion->fetchOne('SELECT pg_notify(\'salle\', :code)', ['code' => $salle->code()->valeur()]);
     }
 
     public function supprimer(Salle $salle): void
@@ -97,10 +135,11 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
         $id = Colonne::texte($ligne['id']);
         $membres = [];
         foreach ($this->connexion->fetchAllAssociative(
-            'SELECT joueur_id, pseudo, rejoint_le, est_hote FROM membre_salle WHERE salle_id = :salle ORDER BY ordre',
+            'SELECT id_public, joueur_id, pseudo, rejoint_le, est_hote FROM membre_salle WHERE salle_id = :salle ORDER BY ordre',
             ['salle' => $id],
         ) as $membre) {
             $membres[] = [
+                'id' => Colonne::texte($membre['id_public']),
                 'joueurId' => Colonne::texte($membre['joueur_id']),
                 'pseudo' => Colonne::texte($membre['pseudo']),
                 'rejointLe' => InstantSql::depuisSql(Colonne::texte($membre['rejoint_le'])),

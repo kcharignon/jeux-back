@@ -31,7 +31,8 @@ final class ParcoursSalleTest extends ApiTestCase
         self::assertSame('/api/v1/salles/'.$code, $creation->headers->get('Location'));
         self::assertSame(8, $salle['capacite']);
         self::assertSame('2026-12-20T20:00:00+00:00', $salle['expireLe']);
-        self::assertSame([['pseudo' => 'Alice', 'estHote' => true, 'estMoi' => true]], $salle['joueurs']);
+        self::assertSame([['pseudo' => 'Alice', 'estHote' => true, 'estMoi' => true]], $this->sansId($this->liste($salle)));
+        self::assertSame(1, $salle['seq'], 'le journal commence par l\'arrivee de l\'hote');
         self::assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/', $code);
 
         // When Bruno ouvre le lien (code en minuscules, comme tape a la main) avec le pseudo de son joueur
@@ -41,7 +42,7 @@ final class ParcoursSalleTest extends ApiTestCase
         self::assertSame(200, $rejoindre->getStatusCode());
         self::assertSame(
             [['pseudo' => 'Alice', 'estHote' => true, 'estMoi' => false], ['pseudo' => 'Bruno', 'estHote' => false, 'estMoi' => true]],
-            $this->json($rejoindre)['joueurs'],
+            $this->sansId($this->liste($this->json($rejoindre))),
         );
 
         // When Bruno « rafraichit » : il rejoint a nouveau, en tapant un autre pseudo
@@ -61,7 +62,7 @@ final class ParcoursSalleTest extends ApiTestCase
 
         // Then 204, Bruno est hote, Alice n'est plus nulle part
         self::assertSame(204, $quitter->getStatusCode());
-        self::assertSame([['pseudo' => 'Bruno', 'estHote' => true, 'estMoi' => true]], $this->json($this->appeler('GET', '/api/v1/salles/'.$code, null, $this->bearer($bruno)))['joueurs']);
+        self::assertSame([['pseudo' => 'Bruno', 'estHote' => true, 'estMoi' => true]], $this->sansId($this->liste($this->json($this->appeler('GET', '/api/v1/salles/'.$code, null, $this->bearer($bruno))))));
         self::assertNull($this->json($this->appeler('GET', '/api/v1/moi', null, $this->bearer($alice)))['salleCourante']);
         self::assertSame(403, $this->appeler('GET', '/api/v1/salles/'.$code, null, $this->bearer($alice))->getStatusCode());
 
@@ -176,7 +177,7 @@ final class ParcoursSalleTest extends ApiTestCase
         self::assertSame(200, $this->appeler('POST', '/api/v1/salles/'.$codeC.'/rejoindre', null, $this->bearer($alice))->getStatusCode());
 
         // Then elle a quitte l'ancienne (ou Bruno est devenu hote) et n'est que dans la nouvelle
-        self::assertSame([['pseudo' => 'Bruno', 'estHote' => true, 'estMoi' => true]], $this->json($this->appeler('GET', '/api/v1/salles/'.$codeA, null, $this->bearer($bruno)))['joueurs']);
+        self::assertSame([['pseudo' => 'Bruno', 'estHote' => true, 'estMoi' => true]], $this->sansId($this->liste($this->json($this->appeler('GET', '/api/v1/salles/'.$codeA, null, $this->bearer($bruno))))));
         self::assertSame($codeC, $this->code($this->salleDe($this->json($this->appeler('GET', '/api/v1/moi', null, $this->bearer($alice))))));
         self::assertSame(1, $this->nombreDeSallesDe('Alice'));
 
@@ -349,6 +350,22 @@ final class ParcoursSalleTest extends ApiTestCase
         $joueurs = $salle['joueurs'];
 
         return $joueurs;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $joueurs
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sansId(array $joueurs): array
+    {
+        return array_map(static function (array $joueur): array {
+            self::assertIsString($joueur['id']);
+            self::assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/D', $joueur['id']);
+            unset($joueur['id']);
+
+            return $joueur;
+        }, $joueurs);
     }
 
     private function horloge(): FrozenClock

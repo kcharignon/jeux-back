@@ -15,7 +15,7 @@ use Doctrine\DBAL\Connection;
 /** Lecture pour affichage : une jointure, l'ordre d'arrivee, une salle expiree n'existe pas, jamais d'identifiant de joueur dans le resultat. */
 final readonly class SallePostgreSQLLoader implements SalleLoader
 {
-    private const SELECTION = 'SELECT s.code, s.capacite, s.expire_le, m.pseudo, m.est_hote, (m.joueur_id = :joueur) AS est_moi
+    private const SELECTION = 'SELECT s.code, s.capacite, s.expire_le, s.derniere_seq, m.id_public, m.pseudo, m.est_hote, (m.joueur_id = :joueur) AS est_moi
         FROM salle s JOIN membre_salle m ON m.salle_id = s.id';
 
     public function __construct(private Connection $connexion)
@@ -54,13 +54,14 @@ final readonly class SallePostgreSQLLoader implements SalleLoader
 
         $joueurs = [];
         foreach ($lignes as $ligne) {
-            $joueurs[] = new JoueurDansSalleDTO(Colonne::texte($ligne['pseudo']), true === $ligne['est_hote'], true === $ligne['est_moi']);
+            $joueurs[] = new JoueurDansSalleDTO(Colonne::texte($ligne['id_public']), Colonne::texte($ligne['pseudo']), true === $ligne['est_hote'], true === $ligne['est_moi']);
         }
 
         return new SalleDTO(
             trim(Colonne::texte($lignes[0]['code'])),
             Colonne::entier($lignes[0]['capacite']),
             InstantSql::depuisSql(Colonne::texte($lignes[0]['expire_le']))->format(\DATE_ATOM),
+            Colonne::entier($lignes[0]['derniere_seq']),
             $joueurs,
         );
     }

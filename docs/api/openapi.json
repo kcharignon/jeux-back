@@ -564,6 +564,7 @@
                     "code",
                     "capacite",
                     "expireLe",
+                    "seq",
                     "joueurs"
                 ],
                 "properties": {
@@ -583,8 +584,13 @@
                         "format": "date-time",
                         "example": "2026-12-20T02:30:00+00:00"
                     },
+                    "seq": {
+                        "description": "Numero du dernier evenement de salle deja reflete par cet etat (journal de la salle, ADR 0011). Le temps reel reprend a `seq + 1` : aucun trou entre cette lecture et l'ouverture du WebSocket.",
+                        "type": "integer",
+                        "example": 3
+                    },
                     "joueurs": {
-                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : ne pas s'en servir comme cle durable (l'ordre d'arrivee, lui, ne change pas).",
+                        "description": "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : la cle d'un membre est son `id`, pas son pseudo (l'ordre d'arrivee ne change pas non plus).",
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/JoueurDansSalle"
@@ -595,11 +601,18 @@
             },
             "JoueurDansSalle": {
                 "required": [
+                    "id",
                     "pseudo",
                     "estHote",
                     "estMoi"
                 ],
                 "properties": {
+                    "id": {
+                        "description": "Identifiant PUBLIC du membre dans cette salle : 8 caracteres de l'alphabet des codes, opaque. Stable tant qu'il reste dans la salle (un renommage le garde ; partir puis revenir en donne un autre). C'est la cle a utiliser dans l'interface et dans les evenements du temps reel. Ce n'est PAS l'identifiant du joueur (secret).",
+                        "type": "string",
+                        "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$",
+                        "example": "R4TQ8M2K"
+                    },
                     "pseudo": {
                         "type": "string",
                         "example": "Lea"

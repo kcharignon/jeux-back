@@ -21,7 +21,7 @@ final class LireSalleApiControllerTest extends TestCase
         // Given une salle lisible
         $id = ControlledUuidGenerator::identifiant(1);
         $requetes = new StubQueryBus();
-        $requetes->repondre(LireSalleQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Léa', true, true)]));
+        $requetes->repondre(LireSalleQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Léa', true, true)]));
 
         // When le joueur lit la salle par le code de l'adresse
         $reponse = (new LireSalleApiController($requetes))('k7m2qx', new JoueurAuthentifie($id, 'Léa'));
@@ -31,10 +31,10 @@ final class LireSalleApiControllerTest extends TestCase
         self::assertSame(200, $reponse->getStatusCode());
         $corps = json_decode((string) $reponse->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($corps);
-        self::assertSame(['code', 'capacite', 'expireLe', 'joueurs'], array_keys($corps));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($corps));
         self::assertIsArray($corps['joueurs']);
         self::assertIsArray($corps['joueurs'][0]);
-        self::assertSame(['pseudo', 'estHote', 'estMoi'], array_keys($corps['joueurs'][0]));
+        self::assertSame(['id', 'pseudo', 'estHote', 'estMoi'], array_keys($corps['joueurs'][0]));
         self::assertStringNotContainsString($id, (string) $reponse->getContent());
     }
 

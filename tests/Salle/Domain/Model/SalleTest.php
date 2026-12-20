@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Salle\Domain\Model;
 
+use App\Salle\Domain\Event\MembreArrive;
+use App\Salle\Domain\Event\MembreParti;
+use App\Salle\Domain\Event\MembreRenomme;
 use App\Salle\Domain\Exception\SalleException;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
+use App\Salle\Domain\Model\MembreId;
 use App\Salle\Domain\Model\Pseudo;
 use App\Salle\Domain\Model\Salle;
 use App\Salle\Domain\Model\SalleId;
 use App\Tests\Helper\Builder\SalleBuilder;
+use App\Tests\Helper\Random\SeededRandomSource;
 use App\Tests\Helper\Uuid\ControlledUuidGenerator;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +33,7 @@ final class SalleTest extends TestCase
             SalleId::depuis(ControlledUuidGenerator::identifiant(100)),
             CodeSalle::depuis('K7M2QX'),
             $this->joueur(1),
+            MembreId::depuis('MEMBREAB'),
             Pseudo::depuis('Léa'),
             $maintenant,
         );
@@ -47,7 +53,7 @@ final class SalleTest extends TestCase
     {
         $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Léa')->build();
 
-        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Bruno'), new \DateTimeImmutable('2026-12-20T12:05:00+00:00'));
+        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Bruno'), MembreId::depuis(SalleBuilder::idMembre(2)), new \DateTimeImmutable('2026-12-20T12:05:00+00:00'));
 
         self::assertSame(['Léa', 'Bruno'], $this->pseudos($salle));
         self::assertTrue($salle->aMembre($this->joueur(2)));
@@ -61,7 +67,7 @@ final class SalleTest extends TestCase
         $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Léa')->avecMembre(2, 'Bruno')->build();
 
         // When il « rejoint » a nouveau avec un autre pseudo
-        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Autre'), new \DateTimeImmutable(self::MIDI));
+        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Autre'), MembreId::depuis(SalleBuilder::idMembre(2)), new \DateTimeImmutable(self::MIDI));
 
         // Then rien ne change
         self::assertSame(['Léa', 'Bruno'], $this->pseudos($salle));
@@ -75,7 +81,7 @@ final class SalleTest extends TestCase
 
         // When un 9e arrive
         try {
-            $salle->rejoindre($this->joueur(9), Pseudo::depuis('Neuf'), new \DateTimeImmutable(self::MIDI));
+            $salle->rejoindre($this->joueur(9), Pseudo::depuis('Neuf'), MembreId::depuis(SalleBuilder::idMembre(9)), new \DateTimeImmutable(self::MIDI));
             self::fail('SALLE_PLEINE attendu.');
         } catch (SalleException $exception) {
             // Then SALLE_PLEINE, la salle est inchangee
@@ -84,7 +90,7 @@ final class SalleTest extends TestCase
         self::assertCount(8, $salle->membres());
 
         // Et un membre qui revient n'est pas refuse
-        $salle->rejoindre($this->joueur(3), Pseudo::depuis('Autre'), new \DateTimeImmutable(self::MIDI));
+        $salle->rejoindre($this->joueur(3), Pseudo::depuis('Autre'), MembreId::depuis(SalleBuilder::idMembre(3)), new \DateTimeImmutable(self::MIDI));
         self::assertCount(8, $salle->membres());
     }
 
@@ -94,7 +100,7 @@ final class SalleTest extends TestCase
 
         foreach (['Léa', 'lea', 'LÉA', "Le\u{0301}a"] as $ecriture) {
             try {
-                $salle->rejoindre($this->joueur(2), Pseudo::depuis($ecriture), new \DateTimeImmutable(self::MIDI));
+                $salle->rejoindre($this->joueur(2), Pseudo::depuis($ecriture), MembreId::depuis(SalleBuilder::idMembre(2)), new \DateTimeImmutable(self::MIDI));
                 self::fail('PSEUDO_DEJA_PRIS attendu pour '.$ecriture);
             } catch (SalleException $exception) {
                 self::assertSame('PSEUDO_DEJA_PRIS', $exception->codeErreur(), $ecriture);
@@ -103,7 +109,7 @@ final class SalleTest extends TestCase
         self::assertSame(['Léa'], $this->pseudos($salle));
 
         // Un autre pseudo passe
-        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Léa2'), new \DateTimeImmutable(self::MIDI));
+        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Léa2'), MembreId::depuis(SalleBuilder::idMembre(2)), new \DateTimeImmutable(self::MIDI));
         self::assertSame(['Léa', 'Léa2'], $this->pseudos($salle));
     }
 
@@ -114,7 +120,7 @@ final class SalleTest extends TestCase
 
         // When un 9e arrive avec ce pseudo : changer de pseudo ne servirait a rien
         try {
-            $salle->rejoindre($this->joueur(9), Pseudo::depuis('lea'), new \DateTimeImmutable(self::MIDI));
+            $salle->rejoindre($this->joueur(9), Pseudo::depuis('lea'), MembreId::depuis(SalleBuilder::idMembre(9)), new \DateTimeImmutable(self::MIDI));
             self::fail('SALLE_PLEINE attendu.');
         } catch (SalleException $exception) {
             self::assertSame('SALLE_PLEINE', $exception->codeErreur());
@@ -219,6 +225,91 @@ final class SalleTest extends TestCase
         $salle->renommer($this->joueur(9), Pseudo::depuis('Intrus'));
 
         self::assertSame(['Lea'], $this->pseudos($salle));
+    }
+
+    public function testCreerLeveLArriveeDeLHote(): void
+    {
+        // When Lea cree la salle
+        $salle = Salle::creer(
+            SalleId::depuis(ControlledUuidGenerator::identifiant(100)),
+            CodeSalle::depuis('K7M2QX'),
+            $this->joueur(1),
+            MembreId::depuis('MEMBREAB'),
+            Pseudo::depuis('Léa'),
+            new \DateTimeImmutable(self::MIDI),
+        );
+
+        // Then le premier evenement de la salle est son arrivee, avec l'identifiant public et sans uuid de joueur
+        $evenements = $salle->tirerEvenements();
+        self::assertCount(1, $evenements);
+        self::assertInstanceOf(MembreArrive::class, $evenements[0]);
+        self::assertSame('membre.arrive', $evenements[0]->type());
+        self::assertSame(['membre' => ['id' => 'MEMBREAB', 'pseudo' => 'Léa', 'estHote' => true]], $evenements[0]->donnees());
+        self::assertSame('MEMBREAB', $salle->membres()[0]->id()->valeur());
+    }
+
+    public function testChaqueChangementLeveUnEvenementDansLOrdreEtTirerLesVide(): void
+    {
+        // Given Lea (hote) et Bruno, rien en attente apres chargement
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+        self::assertSame([], $salle->tirerEvenements());
+
+        // When Chloe arrive, Bruno se renomme, puis l'hote part
+        $salle->rejoindre($this->joueur(3), Pseudo::depuis('Chloe'), MembreId::depuis(SalleBuilder::idMembre(3)), new \DateTimeImmutable(self::MIDI));
+        $salle->renommer($this->joueur(2), Pseudo::depuis('Bruno le grand'));
+        $salle->quitter($this->joueur(1));
+
+        // Then trois evenements, dans l'ordre ; le depart de l'hote designe son successeur
+        $evenements = $salle->tirerEvenements();
+        self::assertSame(['membre.arrive', 'membre.renomme', 'membre.parti'], array_map(static fn ($e): string => $e->type(), $evenements));
+        self::assertSame(['membre' => ['id' => 'MEMBREAD', 'pseudo' => 'Chloe', 'estHote' => false]], $evenements[0]->donnees());
+        self::assertInstanceOf(MembreRenomme::class, $evenements[1]);
+        self::assertSame(['membreId' => 'MEMBREAC', 'pseudo' => 'Bruno le grand'], $evenements[1]->donnees());
+        self::assertInstanceOf(MembreParti::class, $evenements[2]);
+        self::assertSame(['membreId' => 'MEMBREAB', 'nouvelHoteId' => 'MEMBREAC'], $evenements[2]->donnees());
+        self::assertSame([], $salle->tirerEvenements(), 'un evenement ne sort qu\'une fois');
+    }
+
+    public function testLeDepartDUnMembreOrdinaireNeDesigneAucunNouvelHote(): void
+    {
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+
+        $salle->quitter($this->joueur(2));
+
+        self::assertSame([['membreId' => 'MEMBREAC', 'nouvelHoteId' => null]], array_map(static fn ($e): array => $e->donnees(), $salle->tirerEvenements()));
+    }
+
+    public function testRienNeSePasseRienNEstLeve(): void
+    {
+        // Given Lea et Bruno
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+
+        // When : retour d'un membre (idempotent), un inconnu qui part ou se renomme, un pseudo identique lettre pour lettre
+        $salle->rejoindre($this->joueur(2), Pseudo::depuis('Autre'), MembreId::depuis(SalleBuilder::idMembre(9)), new \DateTimeImmutable(self::MIDI));
+        $salle->quitter($this->joueur(7));
+        $salle->renommer($this->joueur(7), Pseudo::depuis('Intrus'));
+        $salle->renommer($this->joueur(2), Pseudo::depuis('Bruno'));
+
+        // Then aucun evenement
+        self::assertSame([], $salle->tirerEvenements());
+    }
+
+    public function testUnIdentifiantPublicTireVientDeLAlphabetDesCodesEtUnIdentifiantMalFormeEstRefuse(): void
+    {
+        $alea = new SeededRandomSource(7);
+        $tire = MembreId::tirer($alea);
+
+        self::assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/D', $tire->valeur());
+        self::assertTrue($tire->estLe(MembreId::depuis($tire->valeur())));
+        self::assertFalse($tire->estLe(MembreId::tirer($alea)));
+        foreach (['', 'abcdefgh', 'MEMBRE01', 'MEMBREA', "MEMBREAB\n"] as $faux) {
+            try {
+                MembreId::depuis($faux);
+                self::fail('Identifiant refuse attendu pour '.var_export($faux, true));
+            } catch (\InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     private function joueur(int $numero): JoueurId

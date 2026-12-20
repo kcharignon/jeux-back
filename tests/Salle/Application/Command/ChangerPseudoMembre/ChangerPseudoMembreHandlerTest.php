@@ -35,6 +35,11 @@ final class ChangerPseudoMembreHandlerTest extends TestCase
         // Then il est renomme, a la meme place ; Lea reste hote
         self::assertSame(['Lea', 'Bruno le grand'], $this->salles->pseudos('K7M2QX'));
         self::assertSame('Lea', $this->salles->hote('K7M2QX'));
+
+        // Et le journal le dit, par l'identifiant public de Bruno
+        $evenements = $this->salles->evenements('K7M2QX');
+        self::assertSame(['membre.renomme'], array_map(static fn ($e): string => $e->type(), $evenements));
+        self::assertSame(['membreId' => 'MEMBREAC', 'pseudo' => 'Bruno le grand'], $evenements[0]->donnees());
     }
 
     public function testUnPseudoDejaPrisParUnAutreMembreEstRefuseEtRienNeChange(): void
@@ -51,6 +56,7 @@ final class ChangerPseudoMembreHandlerTest extends TestCase
 
         self::assertSame(['Lea', 'Bruno'], $this->salles->pseudos('K7M2QX'));
         self::assertSame($avant, $this->salles->nombreDEnregistrements());
+        self::assertSame([], $this->salles->evenements('K7M2QX'));
     }
 
     public function testUnPseudoInvalideEstRefuse(): void

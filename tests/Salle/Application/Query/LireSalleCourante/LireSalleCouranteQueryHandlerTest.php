@@ -19,7 +19,7 @@ final class LireSalleCouranteQueryHandlerTest extends TestCase
     {
         // Given un loader qui connait une salle puis plus rien
         $joueur = ControlledUuidGenerator::identifiant(1);
-        $salle = new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', [new JoueurDansSalleDTO('Lea', true, true)]);
+        $salle = new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 3, [new JoueurDansSalleDTO('MEMBREAB', 'Lea', true, true)]);
         $loader = new SalleInMemoryLoader();
         $horloge = new FrozenClock();
         $handler = new LireSalleCouranteQueryHandler($loader, $horloge);

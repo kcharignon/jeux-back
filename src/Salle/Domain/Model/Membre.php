@@ -8,11 +8,17 @@ namespace App\Salle\Domain\Model;
 final readonly class Membre
 {
     public function __construct(
+        private MembreId $id,
         private JoueurId $joueurId,
         private Pseudo $pseudo,
         private \DateTimeImmutable $rejointLe,
         private bool $estHote,
     ) {
+    }
+
+    public function id(): MembreId
+    {
+        return $this->id;
     }
 
     public function joueurId(): JoueurId
@@ -37,11 +43,11 @@ final readonly class Membre
 
     public function avecPseudo(Pseudo $pseudo): self
     {
-        return new self($this->joueurId, $pseudo, $this->rejointLe, $this->estHote);
+        return new self($this->id, $this->joueurId, $pseudo, $this->rejointLe, $this->estHote);
     }
 
     public function devenirHote(): self
     {
-        return new self($this->joueurId, $this->pseudo, $this->rejointLe, true);
+        return new self($this->id, $this->joueurId, $this->pseudo, $this->rejointLe, true);
     }
 }
