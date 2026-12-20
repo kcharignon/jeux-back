@@ -17,6 +17,11 @@ enum CodeErreur: string
     case SalleIntrouvable = 'SALLE_INTROUVABLE';
     case SallePleine = 'SALLE_PLEINE';
     case PseudoDejaPris = 'PSEUDO_DEJA_PRIS';
+    case PartieIntrouvable = 'PARTIE_INTROUVABLE';
+    case JeuInconnu = 'JEU_INCONNU';
+    case NombreDeJoueursInvalide = 'NOMBRE_DE_JOUEURS_INVALIDE';
+    case ActionIllegale = 'ACTION_ILLEGALE';
+    case PartieTerminee = 'PARTIE_TERMINEE';
     case TropDeRequetes = 'TROP_DE_REQUETES';
     case ErreurInterne = 'ERREUR_INTERNE';
 
@@ -26,9 +31,9 @@ enum CodeErreur: string
             self::RequeteInvalide => 400,
             self::NonAuthentifie => 401,
             self::PasDansLaSalle => 403,
-            self::SalleIntrouvable => 404,
-            self::SallePleine, self::PseudoDejaPris => 409,
-            self::PseudoInvalide => 422,
+            self::SalleIntrouvable, self::PartieIntrouvable, self::JeuInconnu => 404,
+            self::SallePleine, self::PseudoDejaPris, self::PartieTerminee => 409,
+            self::PseudoInvalide, self::NombreDeJoueursInvalide, self::ActionIllegale => 422,
             self::TropDeRequetes => 429,
             self::ErreurInterne => 500,
         };

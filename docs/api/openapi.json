@@ -460,6 +460,58 @@
                     }
                 ]
             }
+        },
+        "/api/v1/jeux": {
+            "get": {
+                "tags": [
+                    "Jeu"
+                ],
+                "summary": "Lister les jeux auxquels on peut jouer",
+                "description": "Le catalogue du serveur : l'hote en choisit un pour lancer une partie dans sa salle. Un jeu n'a que son identifiant stable, son nom et ses bornes de joueurs.",
+                "operationId": "listerJeux",
+                "responses": {
+                    "200": {
+                        "description": "Les jeux, dans un ordre stable.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "member",
+                                        "totalItems"
+                                    ],
+                                    "properties": {
+                                        "member": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Jeu"
+                                            }
+                                        },
+                                        "totalItems": {
+                                            "type": "integer",
+                                            "example": 1
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -759,6 +811,11 @@
                     "SALLE_INTROUVABLE",
                     "SALLE_PLEINE",
                     "PSEUDO_DEJA_PRIS",
+                    "PARTIE_INTROUVABLE",
+                    "JEU_INCONNU",
+                    "NOMBRE_DE_JOUEURS_INVALIDE",
+                    "ACTION_ILLEGALE",
+                    "PARTIE_TERMINEE",
                     "TROP_DE_REQUETES",
                     "ERREUR_INTERNE"
                 ]
@@ -797,6 +854,37 @@
                     }
                 },
                 "type": "object"
+            },
+            "Jeu": {
+                "required": [
+                    "id",
+                    "nom",
+                    "joueursMin",
+                    "joueursMax"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Identifiant stable du jeu, celui a donner pour lancer une partie.",
+                        "type": "string",
+                        "example": "dessine-des-mots"
+                    },
+                    "nom": {
+                        "description": "Nom a afficher.",
+                        "type": "string",
+                        "example": "Dessine des mots"
+                    },
+                    "joueursMin": {
+                        "description": "Nombre minimal de joueurs pour lancer une partie.",
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "joueursMax": {
+                        "description": "Nombre maximal de joueurs.",
+                        "type": "integer",
+                        "example": 8
+                    }
+                },
+                "type": "object"
             }
         }
     },
@@ -812,6 +900,10 @@
         {
             "name": "Salle",
             "description": "Salles temporaires : creer, rejoindre par code, quitter"
+        },
+        {
+            "name": "Jeu",
+            "description": "Catalogue des jeux et parties"
         },
         {
             "name": "Temps reel",

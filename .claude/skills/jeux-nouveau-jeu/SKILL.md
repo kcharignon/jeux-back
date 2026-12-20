@@ -1,11 +1,11 @@
 ---
 name: jeux-nouveau-jeu
-description: Ajouter ou modifier un jeu de société dans `jeux-back` : moteur de règles pur et déterministe (`GameRules`), état, actions, événements, aléa injecté, vue privée par joueur, fin de partie et classement, chronomètres, tests de règles et test de contrat commun. À utiliser pour le jeu traceur (morpion), tout nouveau jeu, une variante de règle, ou un bogue de règle signalé par un joueur.
+description: Ajouter ou modifier un jeu de société dans `jeux-back` : moteur de règles pur et déterministe (`ReglesDuJeu`), état, actions, événements, aléa injecté, vue privée par joueur, fin de partie et classement, chronomètres, tests de règles et test de contrat commun. À utiliser pour le jeu traceur (morpion), tout nouveau jeu, une variante de règle, ou un bogue de règle signalé par un joueur.
 ---
 
 # jeux-nouveau-jeu — un jeu = un module de règles pures
 
-Décision : ADR 0004. Un jeu n'ajoute **aucun** code de transport, de persistance ou de sécurité : il implémente le port `GameRules` et se déclare au catalogue. Si tu as besoin de toucher le serveur WebSocket pour ton jeu, c'est que le port manque quelque chose : écris d'abord un ADR.
+Décision : ADR 0004. Un jeu n'ajoute **aucun** code de transport, de persistance ou de sécurité : il implémente le port `ReglesDuJeu` (il suffit que la classe l'implémente : `services.yaml` l'étiquette `app.jeu.regles` et le catalogue la trouve) ; son test hérite de `tests/Jeu/Domain/ContratDeReglesTestCase.php`. Si tu as besoin de toucher le serveur WebSocket pour ton jeu, c'est que le port manque quelque chose : écris d'abord un ADR.
 
 ## 0. Avant de commencer
 
