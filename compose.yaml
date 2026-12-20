@@ -1,0 +1,48 @@
+# Compose de base (commun au developpement). Le developpement ajoute compose.override.yaml
+# (montages, ports, memoire) ; la production a son propre deploy/compose.yaml (ADR 0009) :
+# un changement de variable se fait dans les deux.
+name: soiree-jeux-back
+
+x-app: &app
+  build:
+    context: .
+  image: soiree-jeux-back:${IMAGE_TAG:-dev}
+  environment:
+    APP_ENV: ${APP_ENV:-dev}
+    DATABASE_URL: postgresql://${POSTGRES_USER:-soiree}:${POSTGRES_PASSWORD:-soiree}@database:5432/${POSTGRES_DB:-soiree_jeux}?serverVersion=18&charset=utf8
+  depends_on:
+    database:
+      condition: service_healthy
+
+services:
+  # API HTTP, sans etat.
+  php:
+    <<: *app
+    restart: unless-stopped
+
+  # Serveur WebSocket : meme image, autre commande (ADR 0003). Le programme arrive avec JB-007,
+  # apres le spike JB-002 ; d'ici la, le service est desactive (profil `realtime`).
+  realtime:
+    <<: *app
+    profiles: ["realtime"]
+    command: ["php", "-r", "fwrite(STDERR, \"Serveur temps reel pas encore ecrit (JB-007)\\n\"); sleep(PHP_INT_MAX);"]
+    restart: unless-stopped
+
+  database:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-soiree_jeux}
+      POSTGRES_USER: ${POSTGRES_USER:-soiree}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soiree}
+    volumes:
+      # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus sur .../data).
+      - database-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  database-data:

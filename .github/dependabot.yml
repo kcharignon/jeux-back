@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # Correctifs et mineures groupes, une PR par semaine. Les montees MAJEURES se font a la main,
+  # une PR par chantier ; symfony/* reste sur une seule mineure (contrainte `8.2.*` de composer.json).
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      correctifs-et-mineures:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "symfony/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      correctifs-et-mineures:
+        update-types: [minor, patch]

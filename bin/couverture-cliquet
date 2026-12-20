@@ -1,0 +1,64 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Cliquet de couverture (ADR 0008 point 8) : le seuil ne baisse jamais.
+ *
+ *   php bin/couverture-cliquet <clover.xml> [--minimum=<fichier>] [--relever]
+ *
+ * Lit le taux de lignes couvertes dans le rapport clover de PHPUnit et le compare au seuil versionne
+ * (quality/couverture-minimum.txt). Moins que le seuil : echec. Plus : succes, et `--relever`
+ * (make couverture-cliquet) remonte le seuil au niveau atteint. Sans code a mesurer, le seuil ne bouge pas.
+ */
+
+$arguments = array_slice($argv, 1);
+$minimum = dirname(__DIR__).'/quality/couverture-minimum.txt';
+$relever = false;
+$rapport = null;
+foreach ($arguments as $argument) {
+    if ('--relever' === $argument) {
+        $relever = true;
+    } elseif (str_starts_with($argument, '--minimum=')) {
+        $minimum = substr($argument, strlen('--minimum='));
+    } else {
+        $rapport = $argument;
+    }
+}
+
+if (null === $rapport || !is_file($rapport)) {
+    fwrite(STDERR, "Rapport clover introuvable : lancer d'abord `make test-couverture`.\n");
+    exit(2);
+}
+if (!is_file($minimum)) {
+    fwrite(STDERR, "Seuil introuvable : $minimum\n");
+    exit(2);
+}
+
+$xml = simplexml_load_file($rapport);
+$metriques = false === $xml ? null : $xml->project->metrics ?? null;
+if (null === $metriques) {
+    fwrite(STDERR, "Rapport clover illisible : $rapport\n");
+    exit(2);
+}
+
+$instructions = (int) $metriques['statements'];
+$couvertes = (int) $metriques['coveredstatements'];
+$taux = $instructions > 0 ? round(100 * $couvertes / $instructions, 2) : 100.0;
+$seuil = (float) trim((string) file_get_contents($minimum));
+
+if ($taux + 0.005 < $seuil) {
+    fwrite(STDERR, sprintf("Couverture %.2f %% sous le seuil de %.2f %% : le seuil ne baisse jamais, ajouter des tests.\n", $taux, $seuil));
+    exit(1);
+}
+
+echo sprintf("Couverture %.2f %% (seuil %.2f %%, %d instructions).\n", $taux, $seuil, $instructions);
+
+if ($relever && $instructions > 0 && $taux > $seuil) {
+    file_put_contents($minimum, sprintf("%.2f\n", $taux));
+    echo sprintf("Seuil releve a %.2f %% : a commiter avec le code.\n", $taux);
+} elseif ($instructions > 0 && $taux > $seuil + 0.5) {
+    echo "Le seuil peut monter : make couverture-cliquet.\n";
+}
+exit(0);

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Une seule execution par branche : une nouvelle poussee annule la precedente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualite:
+    name: Qualite (analyse statique, architecture, audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install
+      - run: make quality
+      - run: make audit
+
+  tests:
+    name: Tests avec couverture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install
+      # Suite complete + cliquet de couverture (le seuil ne baisse jamais).
+      - run: make test-couverture
+      # Meme suite en parallele : un test qui n'echoue qu'ici partage un etat hors base (ADR 0008 point 9).
+      - run: make test-fast
+
+  image:
+    name: Image de production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target prod -t soiree-jeux-back:ci .

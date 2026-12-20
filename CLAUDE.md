@@ -2,7 +2,7 @@
 
 Guide d'architecture de `jeux-back`, le back PHP de **Soirée jeux** : des jeux de société en ligne, en temps réel, entre proches, servis sur `https://soiree-jeux.kantin.eu`.
 
-**État (2026-12-19) : le terrain est préparé, aucun code n'existe.** Ce dépôt contient les décisions proposées (ADR), la feuille de route, les skills et ce guide. Le premier agent commence par le skill `/jeux-demarrage`.
+**État (2026-12-19) : le squelette est posé (JB-003), aucune logique métier.** Symfony, Docker, `make`, garde-fous qualité et CI existent ; le contrat de l'API est dans `docs/api/openapi.json`. Prochain ticket : JB-004 (socle `Shared`). Démarrage : `README.md`, skill `/jeux-demarrage`.
 
 ## Le projet en bref
 

@@ -1,0 +1,170 @@
+# Regles d'architecture (ADR 0002, 0008) verifiees par `make deptrac`.
+# Les couches sont EXCLUSIVES (une classe est dans une seule couche de type) pour que chaque
+# interdit se lise dans `ruleset`. L'etancheite des contextes est dans deptrac-contextes.yaml.
+#
+# Le test tests/Architecture/GardeFousArchitectureTest.php prouve que chaque interdit FAIT
+# echouer l'outil (fixtures dans fixtures/architecture/).
+deptrac:
+  paths:
+    - ./src
+    - ./tests
+  ignore_uncovered_internal_classes: true
+  cache_file: ./var/deptrac.cache
+
+  layers:
+    # ------------------------------------------------------------- domaine
+    - name: DomaineModele
+      collectors:
+        - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Domain\\Model\\#' }
+    - name: DomaineRepository
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Domain\\#' }
+            - { type: classNameRegex, value: '#Repository$#' }
+    - name: Domaine
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Domain\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#\\Domain\\Model\\#' }
+            - { type: classNameRegex, value: '#Repository$#' }
+
+    # ------------------------------------------------------------- application
+    - name: ApplicationLoader
+      collectors:
+        - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Application\\Loader\\#' }
+    - name: ApplicationQueryHandler
+      collectors:
+        - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Application\\Query\\.*QueryHandler$#' }
+    - name: ApplicationCommandHandler
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Application\\Command\\.*Handler$#' }
+    - name: Application
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Application\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#\\Application\\Loader\\#' }
+            - { type: classNameRegex, value: '#\\Application\\Query\\.*QueryHandler$#' }
+            - { type: classNameRegex, value: '#\\Application\\Command\\.*Handler$#' }
+
+    # ------------------------------------------------------------- infrastructure
+    - name: InfrastructureHttpRealtime
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Infrastructure\\(Http|Realtime)\\#' }
+    - name: InfrastructureAcl
+      collectors:
+        - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Infrastructure\\Acl\\#' }
+    - name: Infrastructure
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Infrastructure\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#\\Infrastructure\\(Http|Realtime|Acl)\\#' }
+
+    # ------------------------------------------------------------- shared (briques techniques)
+    - name: SharedDomaine
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\Domain\\#' }
+    - name: SharedApplication
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\Application\\#' }
+    - name: SharedInfrastructure
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\Infrastructure\\#' }
+
+    # ------------------------------------------------------------- bibliotheques
+    # Seul l'attribut du bus de messages est permis dans Application (#[AsMessageHandler]).
+    - name: AttributBusMessages
+      collectors:
+        - { type: classNameRegex, value: '#^Symfony\\Component\\Messenger\\Attribute\\#' }
+    - name: Noyau
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Kernel$#' }
+    - name: PHPUnit
+      collectors:
+        - { type: classNameRegex, value: '#^(PHPUnit|DAMA)\\#' }
+    - name: Bibliotheques
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^(?!App\\)#' }
+          must_not:
+            - { type: classNameRegex, value: '#^Symfony\\Component\\Messenger\\Attribute\\#' }
+            - { type: classNameRegex, value: '#^(PHPUnit|DAMA)\\#' }
+
+    # ------------------------------------------------------------- tests
+    # Doubles et builders : purs, sans bibliotheque (ils servent aussi aux tests de handlers).
+    - name: TestHelper
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\Tests\\Helper\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#^App\\Tests\\Helper\\Base\\#' }
+    # Outils de test qui touchent le noyau, la base ou des processus : jamais dans un test de handler.
+    - name: TestBase
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Tests\\Helper\\Base\\#' }
+    - name: TestDomaine
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\Domain\\#' }
+    # Un handler se teste SANS noyau ni base (ADR 0008 point 1).
+    - name: TestApplication
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\Application\\#' }
+    - name: TestPersistance
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\OutputAdapter\\#' }
+    - name: TestInfrastructure
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\Infrastructure\\#' }
+    - name: TestTransverse
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Tests\\(Architecture|Shared|Kernel)\\#' }
+
+  ruleset:
+    # ----- domaine : ne depend de rien (ni Application, ni Infrastructure, ni bibliotheque)
+    DomaineModele: [Domaine, SharedDomaine]
+    Domaine: [DomaineModele, DomaineRepository, SharedDomaine]
+    DomaineRepository: [DomaineModele, Domaine, SharedDomaine]
+
+    # ----- application : depend du domaine par ses interfaces ; lecture et ecriture separees
+    Application: [Domaine, DomaineModele, SharedDomaine, SharedApplication]
+    ApplicationLoader: [Application, Domaine, SharedDomaine, SharedApplication]
+    # Un handler de commande n'appelle jamais un Loader.
+    ApplicationCommandHandler: [Application, Domaine, DomaineModele, DomaineRepository, SharedDomaine, SharedApplication, AttributBusMessages]
+    # Un handler de requete n'appelle jamais un Repository ni un modele de domaine.
+    ApplicationQueryHandler: [Application, ApplicationLoader, Domaine, SharedDomaine, SharedApplication, AttributBusMessages]
+
+    # ----- infrastructure
+    # Un controller ou un adaptateur temps reel n'injecte que les interfaces des bus : jamais
+    # un repository, un loader ni un modele de domaine.
+    InfrastructureHttpRealtime: [Application, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
+    # L'anti-corruption est le seul point ou un contexte parle a un autre (cas d'usage publies).
+    InfrastructureAcl: [Application, Domaine, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
+    Infrastructure: [Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, Domaine, DomaineModele, DomaineRepository, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
+
+    Noyau: [Bibliotheques]
+
+    # ----- shared : aucune notion metier d'un contexte
+    SharedDomaine: []
+    SharedApplication: [SharedDomaine]
+    SharedInfrastructure: [SharedDomaine, SharedApplication, Bibliotheques]
+
+    # ----- tests (rien dans src/ ne depend d'un test : aucune couche de src/ ne liste TestHelper)
+    TestBase: [Noyau, Domaine, DomaineModele, DomaineRepository, Application, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]
+    TestHelper: [Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, SharedDomaine, SharedApplication, PHPUnit]
+    TestDomaine: [Domaine, DomaineModele, SharedDomaine, TestHelper, PHPUnit]
+    TestApplication: [Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, SharedDomaine, SharedApplication, TestHelper, PHPUnit]
+    TestPersistance: [TestBase, Noyau, Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]
+    TestInfrastructure: [TestBase, Noyau, Domaine, DomaineModele, Application, ApplicationLoader, InfrastructureHttpRealtime, InfrastructureAcl, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]
+    TestTransverse: [TestBase, Noyau, Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]

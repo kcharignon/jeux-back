@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+docs
+var
+vendor
+node_modules
+.env.local
+.env.*.local
+coverage
+docker/db
+*.md
+tests
+fixtures

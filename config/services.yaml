@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# Point d'entree de la configuration des services propres au projet.
+# Les contextes (src/Identite, src/Salle, src/Jeu, src/Shared) suivent l'ADR 0002.
+
+parameters:
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            # Coeur metier : objets crees par `creer()` / `charger()`, jamais injectes.
+            - '../src/*/Domain/Model/'
+            - '../src/*/Domain/Event/'
+            - '../src/*/Domain/Exception/'
+            # Entites Doctrine : jamais des services.
+            - '../src/*/Infrastructure/Entity/'
+            # Objets de transport : commandes, requetes, DTO.
+            - '../src/*/Application/Command/*/*Command.php'
+            - '../src/*/Application/Query/*/*Query.php'
+            - '../src/*/Application/Query/*/*DTO.php'

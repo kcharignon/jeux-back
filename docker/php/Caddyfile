@@ -1,0 +1,19 @@
+{
+	# Pas de HTTPS ni d'administration ici : la bordure (ADR 0009) s'en charge.
+	auto_https off
+	admin off
+	frankenphp
+}
+
+{$SERVER_NAME::8000} {
+	root * /app/public
+	encode zstd br gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	# Mode classique (une requete = un contexte PHP propre) : aucun etat ne survit entre deux requetes.
+	php_server
+}

@@ -1,6 +1,6 @@
 # 0010 — Pile technique et environnement de développement Docker
 
-- **Statut** : Proposed (le premier agent la fait valider avec le propriétaire ; le point 5 dépend du spike JB-002)
+- **Statut** : Accepted (validé par le propriétaire le 2026-12-19, avec les précisions posées par JB-003 ci-dessous ; le point 5 reste à confirmer par le spike JB-002 pour le serveur WebSocket)
 - **Date** : 2026-12-19
 - **Liens** : [0002](0002-architecture-hexagonale-cqrs.md), [0003](0003-temps-reel-serveur-autoritaire.md), [0008](0008-tests-et-garde-fous.md), [0009](0009-deploiement-et-hebergement-partage.md), ticket JB-003, `.claude/skills/jeux-dev/references/environnement-dev.md`
 
@@ -28,6 +28,16 @@ Le propriétaire demande « du PHP » avec du WebSocket ; l'architecture (ADR 00
 8. **Configuration** : `.env` versionné ne contient **que des valeurs de développement sans secret** ; `.env.local` et `deploy/.env` sont ignorés ; la liste complète des variables, avec valeur d'exemple, est dans `deploy/.env.example` (ADR 0009). Il n'y a aucune clé de signature à générer (pas de JWT, ADR 0007).
 9. **Un seul fichier compose de base + un `compose.override.yaml` de développement** (montages, ports, mémoire). La production a son propre `deploy/compose.yaml` (ADR 0009) : **un changement de variable se fait dans les deux** et `make deploy-smoke` échoue sinon.
 10. **Premier démarrage vérifié sur machine neuve** : `make install && make start && make test && make quality` passe, y compris quand 80 et 443 sont occupés (JB-003). Le `README.md` donne ces cinq commandes et la section « si ça ne démarre pas » (Docker Desktop arrêté, intégration WSL coupée, port pris).
+
+## Précisions posées par JB-003 (2026-12-19, versions vérifiées à la source)
+
+- **Symfony 8.2.*** (8.2.2 : symfony.com/releases.json). Attention : la 8.2 n'est **pas** une LTS (maintenance jusqu'en 07/2027) ; la prochaine mineure (8.3, mai 2027) sera une montée à décider, la contrainte de composer.json reste sur une seule mineure.
+- **PHP 8.5.14**, pas 8.6 (8.6.1 est sorti le 2026-12-17) : l'image 8.6 n'a pas `pecl`, donc impossible d'y installer `pcov`, le pilote de couverture qui sert au cliquet (ADR 0008). À reprendre dès que `pcov` s'installe sur 8.6 (changer `PHP_VERSION` dans le `Dockerfile`).
+- **Serveur HTTP : FrankenPHP 1.14.2 en mode classique** (pas de mode worker : aucun état ne survit entre deux requêtes), image `dunglas/frankenphp` ; il écoute en clair sur le port 8000 du conteneur, la bordure (ADR 0009) fait le TLS. Reste provisoire jusqu'au spike JB-002 (point 5).
+- **PostgreSQL 18.7** ; son volume se monte sur `/var/lib/postgresql` (changement de PostgreSQL 18). Bases : `soiree_jeux` (développement), `soiree_jeux_test` (tests en série), `soiree_jeux_test<N>` (une par processus de `make test-fast`, créées par `tests/bootstrap.php`). Chaque test de base tourne dans une transaction annulée (DAMA).
+- **Qualité** : PHPUnit 13, PHPStan 2 niveau `max` sans baseline, **Deptrac 4** (`deptrac/deptrac` : le paquet `qossmic/deptrac` est abandonné), Composer 2.11.4. Deux configurations Deptrac : `deptrac.yaml` (couches, handlers, controllers, tests) et `deptrac-contextes.yaml` (contextes étanches) ; le recouvrement de couches ne marche pas dans Deptrac, d'où ce découpage en couches exclusives.
+- **Le service `realtime`** existe dans `compose.yaml` (même image, `mem_limit` en développement) mais reste désactivé (profil `realtime`) tant que JB-007 n'a pas écrit le programme.
+- **Pas encore là** : `make deploy-smoke`, `deploy/compose.yaml` et l'image de production réglée (JB-010) ; `make openapi` et `make openapi-check` (nelmio, avec le premier controller en JB-004). L'étage `prod` du `Dockerfile` se construit déjà (utilisateur non-root, dépendances sans dev).
 
 ## Conséquences
 

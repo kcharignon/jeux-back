@@ -1,0 +1,32 @@
+# Developpement (charge automatiquement par `docker compose`). Ports hauts propres au projet
+# (jamais 80, 443, 8080, 8443 : deja pris sur la machine du proprietaire, ADR 0010 point 6).
+x-dev: &dev
+  build:
+    context: .
+    target: dev
+    args:
+      UID: ${DOCKER_UID:-1000}
+      GID: ${DOCKER_GID:-1000}
+  volumes:
+    - ./:/app
+    - composer-cache:/home/app/.composer/cache
+
+services:
+  php:
+    <<: *dev
+    ports:
+      - "${API_PORT:-18080}:8000"
+
+  realtime:
+    <<: *dev
+    ports:
+      - "${REALTIME_PORT:-18081}:8001"
+    # Meme plafond de memoire que le serveur de production (a ajuster avec la mesure de JB-002).
+    mem_limit: 256m
+
+  database:
+    ports:
+      - "${DATABASE_PORT:-15432}:5432"
+
+volumes:
+  composer-cache:

@@ -1,0 +1,22 @@
+# Analyse statique (ADR 0008 point 8) : niveau le plus haut, AUCUNE baseline (rien a ignorer au depart,
+# on ne masque pas : on corrige). Surcharges locales : phpstan.neon (ignore par git).
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+        - bin
+        - public
+        - migrations
+    tmpDir: var/phpstan
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    reportUnmatchedIgnoredErrors: true
+    treatPhpDocTypesAsCertain: false

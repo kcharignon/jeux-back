@@ -1,0 +1,47 @@
+# Contextes etanches (ADR 0002 point 1) : `Identite`, `Salle` et `Jeu` ne s'importent jamais ;
+# `Shared` ne contient aucune notion metier d'un contexte ; seul `Infrastructure/Acl` parle a un
+# autre contexte (en appelant un cas d'usage publie). Les classes hors de ces couches (noyau,
+# bibliotheques, tests) ne sont pas l'objet de ce controle : voir deptrac.yaml.
+#
+# Prouve par tests/Architecture/GardeFousArchitectureTest.php.
+deptrac:
+  paths:
+    - ./src
+  ignore_uncovered_internal_classes: true
+  cache_file: ./var/deptrac.cache
+
+  layers:
+    - name: ContexteIdentite
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\Identite\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#\\Infrastructure\\Acl\\#' }
+    - name: ContexteSalle
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\Salle\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#\\Infrastructure\\Acl\\#' }
+    - name: ContexteJeu
+      collectors:
+        - type: bool
+          must:
+            - { type: classNameRegex, value: '#^App\\Jeu\\#' }
+          must_not:
+            - { type: classNameRegex, value: '#\\Infrastructure\\Acl\\#' }
+    - name: Acl
+      collectors:
+        - { type: classNameRegex, value: '#^App\\(Identite|Salle|Jeu)\\Infrastructure\\Acl\\#' }
+    - name: Shared
+      collectors:
+        - { type: classNameRegex, value: '#^App\\Shared\\#' }
+
+  ruleset:
+    ContexteIdentite: [Shared]
+    ContexteSalle: [Shared]
+    ContexteJeu: [Shared]
+    Acl: [ContexteIdentite, ContexteSalle, ContexteJeu, Shared]
+    Shared: []

@@ -1,0 +1,7 @@
+doctrine_migrations:
+    enable_service_migrations: true
+    migrations_paths:
+        # Une migration reste compatible avec la version precedente du code (ADR 0009) :
+        # le retour arriere remet le code, pas le schema.
+        'DoctrineMigrations': '%kernel.project_dir%/migrations'
+    enable_profiler: false
