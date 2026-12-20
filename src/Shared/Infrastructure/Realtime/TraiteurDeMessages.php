@@ -21,7 +21,10 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class TraiteurDeMessages
 {
-    private const CODES_D_ERREUR = ['REQUETE_INVALIDE', 'PAS_DANS_LA_SALLE', 'SALLE_INTROUVABLE', 'TROP_DE_REQUETES', 'VERSION_NON_SUPPORTEE', 'ERREUR_INTERNE'];
+    private const CODES_D_ERREUR = [
+        'REQUETE_INVALIDE', 'PAS_DANS_LA_SALLE', 'SALLE_INTROUVABLE', 'TROP_DE_REQUETES', 'VERSION_NON_SUPPORTEE', 'ERREUR_INTERNE',
+        'PARTIE_INTROUVABLE', 'ACTION_ILLEGALE', 'PAS_DEVINEUR', 'PARTIE_TERMINEE',
+    ];
 
     /** @var array<string, MessageHandler> */
     private array $parType = [];

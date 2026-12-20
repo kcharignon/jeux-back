@@ -52,6 +52,15 @@ services:
     App\Salle\Infrastructure\Realtime\DiffuseurDeSalle:
         arguments:
             $resetter: '@services_resetter'
+    App\Jeu\Infrastructure\Realtime\DiffuseurDePartie:
+        arguments:
+            $resetter: '@services_resetter'
+    App\Jeu\Infrastructure\Realtime\EcheancesDePartie:
+        arguments:
+            $resetter: '@services_resetter'
+    # Une ligne `LISTEN` par ecouteur (`salle`, `partie`) : chacun vide SA boite aux lettres, jamais celle de l'autre.
+    App\Shared\Infrastructure\Realtime\NotificationsPostgreSQL:
+        shared: false
     App\Shared\Application\Realtime\Authentificateur:
         alias: App\Identite\Infrastructure\Realtime\TicketAuthentificateur
 
