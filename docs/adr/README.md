@@ -16,6 +16,7 @@ Statuts au 2026-12-19 : l'ADR 0001 reflète ce que le propriétaire a décidé. 
 | [0008](0008-tests-et-garde-fous.md) | Pyramide de tests et garde-fous qualité | Proposed |
 | [0009](0009-deploiement-et-hebergement-partage.md) | Déploiement par release, bordure partagée, hébergement avec un autre projet | Proposed |
 | [0010](0010-pile-technique-et-environnement-docker.md) | Pile technique (Symfony, PostgreSQL) et environnement de développement Docker | Accepted (2026-12-19, propriétaire) |
+| [0012](0012-premier-jeu-dessine-des-mots.md) | Premier jeu « Dessine des mots » : mots pondérés (JSON + poids en base), dessin rejoué par les clients | Accepted (2026-12-20, propriétaire) |
 | [0011](0011-evenements-de-salle-entre-api-et-temps-reel.md) | Événements de salle : journal en base, `LISTEN/NOTIFY`, identifiant public de membre | Accepted |
 
 ## Règles de maintenance
