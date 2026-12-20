@@ -62,7 +62,8 @@
           "estHote": false,
           "estMoi": false
         }
-      ]
+      ],
+      "partie": null
     },
     "presents": []
   }

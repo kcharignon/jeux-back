@@ -35,7 +35,7 @@ final class CreerSalleApiControllerTest extends TestCase
         self::assertEquals([new LireSalleCouranteQuery($id)], $requetes->requetes());
         self::assertSame(201, $reponse->getStatusCode());
         self::assertSame('/api/v1/salles/K7M2QX', $reponse->headers->get('Location'));
-        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($this->corps($reponse->getContent())));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs', 'partie'], array_keys($this->corps($reponse->getContent())));
     }
 
     public function testLePseudoDuCorpsRemplaceCeluiDuJoueur(): void

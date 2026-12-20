@@ -20,7 +20,8 @@
           "estHote": false,
           "estMoi": true
         }
-      ]
+      ],
+      "partie": null
     }
   }
 }

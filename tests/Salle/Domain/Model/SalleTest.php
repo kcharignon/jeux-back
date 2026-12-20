@@ -7,6 +7,7 @@ namespace App\Tests\Salle\Domain\Model;
 use App\Salle\Domain\Event\MembreArrive;
 use App\Salle\Domain\Event\MembreParti;
 use App\Salle\Domain\Event\MembreRenomme;
+use App\Salle\Domain\Event\PartieLancee;
 use App\Salle\Domain\Exception\SalleException;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
@@ -310,6 +311,57 @@ final class SalleTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
+    }
+
+    public function testLHoteLanceUnePartieEtLesJoueursSontLesMembresDansLOrdre(): void
+    {
+        // Given une salle de deux, sans partie
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+        $avant = $salle->partie();
+        self::assertNull($avant);
+
+        // When l'hote lance une partie
+        $joueurs = $salle->lancerPartie($this->joueur(1), 'dessine-des-mots', ControlledUuidGenerator::identifiant(9));
+
+        // Then les joueurs sont les identifiants publics des membres, la salle retient la partie, et l'evenement ne porte aucun uuid de joueur
+        self::assertSame(['MEMBREAB', 'MEMBREAC'], $joueurs);
+        $partie = $salle->partie();
+        self::assertNotNull($partie);
+        self::assertSame(['dessine-des-mots', ControlledUuidGenerator::identifiant(9)], [$partie->jeu, $partie->id]);
+        $evenements = $salle->tirerEvenements();
+        self::assertCount(1, $evenements);
+        self::assertInstanceOf(PartieLancee::class, $evenements[0]);
+        self::assertSame('partie.lancee', $evenements[0]->type());
+        self::assertSame(['jeu' => 'dessine-des-mots', 'partieId' => ControlledUuidGenerator::identifiant(9)], $evenements[0]->donnees());
+    }
+
+    public function testSeulLHoteLanceEtSeulementSiAucunePartieNEstEnCours(): void
+    {
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+
+        foreach ([[2, 'PAS_HOTE'], [7, 'PAS_DANS_LA_SALLE']] as [$numero, $code]) {
+            try {
+                $salle->lancerPartie($this->joueur($numero), 'dessine-des-mots', ControlledUuidGenerator::identifiant(9));
+                self::fail($code.' attendu.');
+            } catch (SalleException $refus) {
+                self::assertSame($code, $refus->codeErreur());
+            }
+        }
+        $sansPartie = $salle->partie();
+        self::assertNull($sansPartie);
+        self::assertSame([], $salle->tirerEvenements());
+
+        // Et une seconde partie est refusee, la premiere restant
+        $salle->lancerPartie($this->joueur(1), 'dessine-des-mots', ControlledUuidGenerator::identifiant(9));
+        try {
+            $salle->lancerPartie($this->joueur(1), 'dessine-des-mots', ControlledUuidGenerator::identifiant(10));
+            self::fail('PARTIE_EN_COURS attendu.');
+        } catch (SalleException $refus) {
+            self::assertSame('PARTIE_EN_COURS', $refus->codeErreur());
+        }
+        $gardee = $salle->partie();
+        self::assertNotNull($gardee);
+        self::assertSame(ControlledUuidGenerator::identifiant(9), $gardee->id);
     }
 
     private function joueur(int $numero): JoueurId

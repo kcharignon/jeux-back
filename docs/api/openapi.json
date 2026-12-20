@@ -512,6 +512,150 @@
                     }
                 ]
             }
+        },
+        "/api/v1/salles/{code}/parties": {
+            "post": {
+                "tags": [
+                    "Jeu"
+                ],
+                "summary": "Lancer une partie dans sa salle (hote seulement)",
+                "description": "Reserve a l'hote. Les joueurs de la partie sont les membres presents dans la salle a cet instant, dans l'ordre d'arrivee ; qui arrive apres regarde. Rend la salle, dont `partie` est desormais renseignee (`jeu`, `id`) : le front passe a l'ecran du jeu. Tout ou rien : si le jeu refuse, la salle ne change pas.",
+                "operationId": "lancerPartie",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CodeSalle"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LancerPartieCorps"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "La partie est lancee ; la salle a jour.",
+                        "headers": {
+                            "Location": {
+                                "description": "La salle : `/api/v1/salles/{code}`.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Salle"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/RequeteInvalide"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "403": {
+                        "description": "Le joueur n'est pas dans la salle (`PAS_DANS_LA_SALLE`) ou n'en est pas l'hote (`PAS_HOTE`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "examples": {
+                                    "pasDansLaSalle": {
+                                        "value": {
+                                            "error": {
+                                                "message": "PAS_DANS_LA_SALLE"
+                                            }
+                                        }
+                                    },
+                                    "pasHote": {
+                                        "value": {
+                                            "error": {
+                                                "message": "PAS_HOTE"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Code de salle inconnu (`SALLE_INTROUVABLE`) ou jeu absent du catalogue (`JEU_INCONNU`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "examples": {
+                                    "salleIntrouvable": {
+                                        "value": {
+                                            "error": {
+                                                "message": "SALLE_INTROUVABLE"
+                                            }
+                                        }
+                                    },
+                                    "jeuInconnu": {
+                                        "value": {
+                                            "error": {
+                                                "message": "JEU_INCONNU"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Une partie est deja en cours dans la salle : `PARTIE_EN_COURS`. Rien ne change.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "example": {
+                                    "error": {
+                                        "message": "PARTIE_EN_COURS"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Le nombre de joueurs de la salle n'est pas celui que le jeu accepte : `NOMBRE_DE_JOUEURS_INVALIDE` (le catalogue donne les bornes).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Erreur"
+                                },
+                                "example": {
+                                    "error": {
+                                        "message": "NOMBRE_DE_JOUEURS_INVALIDE"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -653,7 +797,8 @@
                     "capacite",
                     "expireLe",
                     "seq",
-                    "joueurs"
+                    "joueurs",
+                    "partie"
                 ],
                 "properties": {
                     "code": {
@@ -683,6 +828,16 @@
                         "items": {
                             "$ref": "#/components/schemas/JoueurDansSalle"
                         }
+                    },
+                    "partie": {
+                        "description": "La partie que joue la salle (lancee par l'hote : `lancerPartie`), ou null s'il n'y en a pas. Le temps reel l'annonce par l'evenement de salle `partie.lancee`.",
+                        "type": "object",
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PartieEnCours"
+                            }
+                        ]
                     }
                 },
                 "type": "object"
@@ -811,6 +966,8 @@
                     "SALLE_INTROUVABLE",
                     "SALLE_PLEINE",
                     "PSEUDO_DEJA_PRIS",
+                    "PAS_HOTE",
+                    "PARTIE_EN_COURS",
                     "PARTIE_INTROUVABLE",
                     "JEU_INCONNU",
                     "NOMBRE_DE_JOUEURS_INVALIDE",
@@ -882,6 +1039,41 @@
                         "description": "Nombre maximal de joueurs.",
                         "type": "integer",
                         "example": 8
+                    }
+                },
+                "type": "object"
+            },
+            "PartieEnCours": {
+                "required": [
+                    "jeu",
+                    "id"
+                ],
+                "properties": {
+                    "jeu": {
+                        "description": "Identifiant du jeu (`listerJeux`).",
+                        "type": "string",
+                        "example": "dessine-des-mots"
+                    },
+                    "id": {
+                        "description": "Identifiant de la partie (uuid v7). Ce n'est PAS un secret (celui du joueur l'est) : le temps reel le cite dans les messages du jeu.",
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "018f0000-0000-7000-8000-000000000009"
+                    }
+                },
+                "type": "object"
+            },
+            "LancerPartieCorps": {
+                "required": [
+                    "jeu"
+                ],
+                "properties": {
+                    "jeu": {
+                        "description": "Identifiant d'un jeu du catalogue (`listerJeux`).",
+                        "type": "string",
+                        "example": "dessine-des-mots",
+                        "default": "",
+                        "maxLength": 60
                     }
                 },
                 "type": "object"

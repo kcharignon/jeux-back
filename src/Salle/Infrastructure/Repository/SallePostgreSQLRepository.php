@@ -36,7 +36,7 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
     public function trouverParCode(CodeSalle $code, \DateTimeImmutable $maintenant): ?Salle
     {
         $ligne = $this->connexion->fetchAssociative(
-            'SELECT id, code, cree_le, expire_le, capacite FROM salle WHERE code = :code AND expire_le > :maintenant FOR UPDATE',
+            'SELECT id, code, cree_le, expire_le, capacite, partie_jeu, partie_id FROM salle WHERE code = :code AND expire_le > :maintenant FOR UPDATE',
             ['code' => $code->valeur(), 'maintenant' => InstantSql::versSql($maintenant)],
         );
 
@@ -46,7 +46,7 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
     public function trouverCourante(JoueurId $joueur): ?Salle
     {
         $ligne = $this->connexion->fetchAssociative(
-            'SELECT s.id, s.code, s.cree_le, s.expire_le, s.capacite
+            'SELECT s.id, s.code, s.cree_le, s.expire_le, s.capacite, s.partie_jeu, s.partie_id
              FROM salle s JOIN membre_salle m ON m.salle_id = s.id
              WHERE m.joueur_id = :joueur
              FOR UPDATE OF s',
@@ -64,14 +64,16 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
     public function enregistrer(Salle $salle): void
     {
         $this->connexion->executeStatement(
-            'INSERT INTO salle (id, code, cree_le, expire_le, capacite) VALUES (:id, :code, :cree_le, :expire_le, :capacite)
-             ON CONFLICT (id) DO NOTHING',
+            'INSERT INTO salle (id, code, cree_le, expire_le, capacite, partie_jeu, partie_id) VALUES (:id, :code, :cree_le, :expire_le, :capacite, :partie_jeu, :partie_id)
+             ON CONFLICT (id) DO UPDATE SET partie_jeu = EXCLUDED.partie_jeu, partie_id = EXCLUDED.partie_id',
             [
                 'id' => $salle->id()->valeur(),
                 'code' => $salle->code()->valeur(),
                 'cree_le' => InstantSql::versSql($salle->creeLe()),
                 'expire_le' => InstantSql::versSql($salle->expireLe()),
                 'capacite' => $salle->capacite(),
+                'partie_jeu' => $salle->partie()?->jeu,
+                'partie_id' => $salle->partie()?->id,
             ],
         );
 
@@ -153,6 +155,7 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
             'expireLe' => InstantSql::depuisSql(Colonne::texte($ligne['expire_le'])),
             'capacite' => Colonne::entier($ligne['capacite']),
             'membres' => $membres,
+            'partie' => null === $ligne['partie_id'] ? null : ['jeu' => Colonne::texte($ligne['partie_jeu']), 'id' => Colonne::texte($ligne['partie_id'])],
         ]);
     }
 }

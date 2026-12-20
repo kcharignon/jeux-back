@@ -121,6 +121,7 @@ nelmio_api_doc:
                         - "expireLe"
                         - "seq"
                         - "joueurs"
+                        - "partie"
                     properties:
                         code:
                             description: "Code de la salle, en majuscules. Le lien d'invitation est `{origine du front}/salle/{code}` (compose par le front)."
@@ -144,6 +145,27 @@ nelmio_api_doc:
                             type: "array"
                             items:
                                 "$ref": "#/components/schemas/JoueurDansSalle"
+                        partie:
+                            description: "La partie que joue la salle (lancee par l'hote : `lancerPartie`), ou null s'il n'y en a pas. Le temps reel l'annonce par l'evenement de salle `partie.lancee`."
+                            type: "object"
+                            nullable: true
+                            allOf:
+                                -   "$ref": "#/components/schemas/PartieEnCours"
+                    type: "object"
+                PartieEnCours:
+                    required:
+                        - "jeu"
+                        - "id"
+                    properties:
+                        jeu:
+                            description: "Identifiant du jeu (`listerJeux`)."
+                            type: "string"
+                            example: "dessine-des-mots"
+                        id:
+                            description: "Identifiant de la partie (uuid v7). Ce n'est PAS un secret (celui du joueur l'est) : le temps reel le cite dans les messages du jeu."
+                            type: "string"
+                            format: "uuid"
+                            example: "018f0000-0000-7000-8000-000000000009"
                     type: "object"
                 Jeu:
                     required:
@@ -266,6 +288,8 @@ nelmio_api_doc:
                         - "SALLE_INTROUVABLE"
                         - "SALLE_PLEINE"
                         - "PSEUDO_DEJA_PRIS"
+                        - "PAS_HOTE"
+                        - "PARTIE_EN_COURS"
                         - "PARTIE_INTROUVABLE"
                         - "JEU_INCONNU"
                         - "NOMBRE_DE_JOUEURS_INVALIDE"

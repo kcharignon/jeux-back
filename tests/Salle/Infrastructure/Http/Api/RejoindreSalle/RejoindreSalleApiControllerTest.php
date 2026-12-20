@@ -47,7 +47,7 @@ final class RejoindreSalleApiControllerTest extends TestCase
         self::assertSame(200, $reponse->getStatusCode());
         $corps = json_decode((string) $reponse->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($corps);
-        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($corps));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs', 'partie'], array_keys($corps));
     }
 
     public function testLePseudoDuCorpsRemplaceCeluiDuJoueur(): void

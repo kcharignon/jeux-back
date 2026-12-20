@@ -17,6 +17,8 @@ final class SalleBuilder
     private string $code = 'K7M2QX';
     private \DateTimeImmutable $creeLe;
     private int $capacite = 8;
+    /** @var array{jeu: string, id: string}|null */
+    private ?array $partie = null;
     /** @var list<array{id: string, joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}> */
     private array $membres = [];
 
@@ -48,6 +50,14 @@ final class SalleBuilder
     public function creeLe(string $instant): self
     {
         $this->creeLe = new \DateTimeImmutable($instant);
+
+        return $this;
+    }
+
+    /** La salle joue deja une partie. */
+    public function avecPartie(string $jeu, int $numero): self
+    {
+        $this->partie = ['jeu' => $jeu, 'id' => ControlledUuidGenerator::identifiant($numero)];
 
         return $this;
     }
@@ -104,6 +114,7 @@ final class SalleBuilder
             'expireLe' => $this->creeLe->modify('+8 hours'),
             'capacite' => $this->capacite,
             'membres' => $membres,
+            'partie' => $this->partie,
         ]);
     }
 }

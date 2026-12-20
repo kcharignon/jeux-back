@@ -26,6 +26,7 @@ final readonly class EmetteurDeSalle
                 'expireLe' => $salle->expireLe,
                 'seq' => $salle->seq,
                 'joueurs' => array_map(static fn (JoueurDansSalleDTO $j): array => ['id' => $j->id, 'pseudo' => $j->pseudo, 'estHote' => $j->estHote, 'estMoi' => $j->estMoi], $salle->joueurs),
+                'partie' => null === $salle->partie ? null : ['jeu' => $salle->partie->jeu, 'id' => $salle->partie->id],
             ],
             'presents' => $presents,
         ]);

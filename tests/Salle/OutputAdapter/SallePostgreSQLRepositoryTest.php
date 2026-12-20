@@ -244,6 +244,28 @@ final class SallePostgreSQLRepositoryTest extends DatabaseTestCase
         self::assertSame(0, $this->compter('evenement_salle'));
     }
 
+    public function testLaPartieEnCoursSEcritSurUneSalleDejaEnregistreeEtEstRetrouvee(): void
+    {
+        // Given une salle enregistree sans partie
+        $repository = $this->repository();
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build());
+
+        // When l'hote lance une partie et la salle est reenregistree
+        $salle = $repository->trouverParCode(CodeSalle::depuis('K7M2QX'), new \DateTimeImmutable(self::MIDI));
+        self::assertNotNull($salle);
+        self::assertNull($salle->partie());
+        $salle->lancerPartie(JoueurId::depuis(ControlledUuidGenerator::identifiant(1)), 'dessine-des-mots', ControlledUuidGenerator::identifiant(9));
+        $repository->enregistrer($salle);
+
+        // Then on retrouve la partie, et le journal porte l'evenement de lancement
+        $relue = $repository->trouverParCode(CodeSalle::depuis('K7M2QX'), new \DateTimeImmutable(self::MIDI));
+        self::assertSame(['dessine-des-mots', ControlledUuidGenerator::identifiant(9)], [$relue?->partie()?->jeu, $relue?->partie()?->id]);
+        self::assertSame(
+            ['partie.lancee'],
+            $this->connexion()->fetchFirstColumn('SELECT type FROM evenement_salle WHERE salle_id = :s ORDER BY seq', ['s' => ControlledUuidGenerator::identifiant(100)]),
+        );
+    }
+
     private function repository(): SallePostgreSQLRepository
     {
         return new SallePostgreSQLRepository($this->connexion(), new FrozenClock(self::MIDI));

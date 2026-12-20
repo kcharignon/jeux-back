@@ -8,7 +8,7 @@ namespace App\Identite\Application\Query\LireMoi;
 final readonly class SalleCouranteDTO
 {
     /** @param list<JoueurDansSalleDTO> $joueurs */
-    public function __construct(public string $code, public int $capacite, public string $expireLe, public int $seq, public array $joueurs)
+    public function __construct(public string $code, public int $capacite, public string $expireLe, public int $seq, public array $joueurs, public ?PartieEnCoursDTO $partie = null)
     {
     }
 }

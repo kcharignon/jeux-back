@@ -6,7 +6,7 @@ namespace App\Tests\Kernel;
 
 use App\Tests\Helper\Base\ApiTestCase;
 
-/** Bout en bout : vrai noyau, vraie securite, vrais bus. Le catalogue n'a pas de jeu tant que « Dessine des mots » n'est pas livre (JB-016). */
+/** Bout en bout : vrai noyau, vraie securite, vrais bus. Le catalogue de test contient le mini-jeu (le vrai jeu arrive avec JB-016) ; le parcours complet est dans `LancerPartieTest`. */
 final class CatalogueDesJeuxTest extends ApiTestCase
 {
     public function testLeCatalogueEstReserveAuxJoueursConnectesEtRendUneListe(): void

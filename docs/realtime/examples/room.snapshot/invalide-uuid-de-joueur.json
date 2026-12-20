@@ -14,7 +14,8 @@
           "estHote": true,
           "estMoi": true
         }
-      ]
+      ],
+      "partie": null
     },
     "presents": []
   }

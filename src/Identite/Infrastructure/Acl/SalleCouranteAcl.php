@@ -6,6 +6,7 @@ namespace App\Identite\Infrastructure\Acl;
 
 use App\Identite\Application\Loader\SalleCouranteLoader;
 use App\Identite\Application\Query\LireMoi\JoueurDansSalleDTO;
+use App\Identite\Application\Query\LireMoi\PartieEnCoursDTO;
 use App\Identite\Application\Query\LireMoi\SalleCouranteDTO;
 use App\Salle\Application\Query\LireSalle\SalleDTO;
 use App\Salle\Application\Query\LireSalleCourante\LireSalleCouranteQuery;
@@ -37,6 +38,7 @@ final readonly class SalleCouranteAcl implements SalleCouranteLoader
                 static fn (\App\Salle\Application\Query\LireSalle\JoueurDansSalleDTO $joueur): JoueurDansSalleDTO => new JoueurDansSalleDTO($joueur->id, $joueur->pseudo, $joueur->estHote, $joueur->estMoi),
                 $salle->joueurs,
             ),
+            null === $salle->partie ? null : new PartieEnCoursDTO($salle->partie->jeu, $salle->partie->id),
         );
     }
 }
