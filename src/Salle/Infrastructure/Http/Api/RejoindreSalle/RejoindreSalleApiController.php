@@ -37,7 +37,7 @@ final readonly class RejoindreSalleApiController
     #[OA\Post(
         operationId: 'rejoindreSalle',
         summary: "Rejoindre une salle par son code (lien d'invitation) ou y revenir",
-        description: "Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo d'origine est conserve et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.",
+        description: "Idempotent. Si le joueur est deja membre de cette salle (rafraichissement, retour apres coupure), la salle est rendue telle quelle, son pseudo dans la salle est conserve (pour le changer : `changerPseudo`) et le `pseudo` eventuellement envoye est ignore. Sinon il est ajoute (avec `pseudo` s'il est donne, sinon le pseudo du joueur), apres avoir quitte automatiquement la salle ou il etait ; si la salle ne peut pas l'accueillir, rien ne change (il reste dans l'ancienne). Le corps est facultatif.",
         security: [['JoueurUuid' => []]],
         requestBody: new OA\RequestBody(required: false, content: new OA\JsonContent(ref: '#/components/schemas/PseudoFacultatifCorps')),
         tags: ['Salle'],

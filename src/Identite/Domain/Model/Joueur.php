@@ -11,7 +11,7 @@ final class Joueur
 {
     private function __construct(
         private readonly JoueurId $id,
-        private readonly Pseudo $pseudo,
+        private Pseudo $pseudo,
         private readonly \DateTimeImmutable $creeLe,
         private \DateTimeImmutable $expireLe,
     ) {
@@ -53,6 +53,17 @@ final class Joueur
             return false;
         }
         $this->expireLe = $instant;
+
+        return true;
+    }
+
+    /** Le joueur change de pseudo quand il veut (ADR 0007 point 3, amende le 2026-12-20). Rend vrai si quelque chose a change. */
+    public function renommer(Pseudo $pseudo): bool
+    {
+        if ($pseudo->valeur() === $this->pseudo->valeur()) {
+            return false;
+        }
+        $this->pseudo = $pseudo;
 
         return true;
     }

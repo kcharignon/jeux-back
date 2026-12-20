@@ -47,4 +47,4 @@ Fait comme décrit ; les points qui ne se déduisent pas du code :
 
 ## Hors périmètre
 
-Choix du jeu, démarrage de partie, présence en direct, joueurs fantômes (Q17), exclusion par l'hôte, changement de pseudo en place.
+Choix du jeu, démarrage de partie, présence en direct, joueurs fantômes (Q17), exclusion par l'hôte. (Le changement de pseudo en place est fait : JB-013.)

@@ -178,6 +178,49 @@ final class SalleTest extends TestCase
         JoueurId::depuis("018f0000-0000-7000-8000-000000000001\n");
     }
 
+    public function testUnMembreChangeDePseudoEtGardeSaPlaceEtSonRang(): void
+    {
+        // Given Lea (hote), Bruno, Chloe
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->avecMembre(3, 'Chloe')->build();
+
+        // When Bruno se renomme
+        $salle->renommer($this->joueur(2), Pseudo::depuis('  Bruno le grand '));
+
+        // Then il garde sa place (milieu), son heure d'arrivee, et ni l'hote ni les autres ne bougent
+        self::assertSame(['Lea', 'Bruno le grand', 'Chloe'], $this->pseudos($salle));
+        self::assertSame([true, false, false], array_map(static fn ($membre): bool => $membre->estHote(), $salle->membres()));
+        self::assertSame('2026-12-20T12:01:00+00:00', $salle->membres()[1]->rejointLe()->format(\DATE_ATOM));
+    }
+
+    public function testUnMembreNePeutPasPrendreLePseudoDUnAutreMaisPeutChangerSaCasse(): void
+    {
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+
+        // Then un pseudo equivalent a celui de Lea est refuse (casse, accents), et la salle est inchangee
+        foreach (['lea', 'LÉA', "Le\u{0301}a"] as $ecriture) {
+            try {
+                $salle->renommer($this->joueur(2), Pseudo::depuis($ecriture));
+                self::fail('PSEUDO_DEJA_PRIS attendu pour '.$ecriture);
+            } catch (SalleException $exception) {
+                self::assertSame('PSEUDO_DEJA_PRIS', $exception->codeErreur(), $ecriture);
+            }
+        }
+        self::assertSame(['Lea', 'Bruno'], $this->pseudos($salle));
+
+        // Mais Bruno peut se reecrire « BRUNO » (il ne se concurrence pas lui-meme)
+        $salle->renommer($this->joueur(2), Pseudo::depuis('BRUNO'));
+        self::assertSame(['Lea', 'BRUNO'], $this->pseudos($salle));
+    }
+
+    public function testRenommerQuiNEstPasMembreNeChangeRien(): void
+    {
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->build();
+
+        $salle->renommer($this->joueur(9), Pseudo::depuis('Intrus'));
+
+        self::assertSame(['Lea'], $this->pseudos($salle));
+    }
+
     private function joueur(int $numero): JoueurId
     {
         return JoueurId::depuis(ControlledUuidGenerator::identifiant($numero));

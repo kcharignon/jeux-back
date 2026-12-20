@@ -20,6 +20,7 @@ Règles : un ticket = une branche = une PR ; on coche ici dans la même PR ; un 
 | [JB-010](tickets/JB-010-deploiement-et-bordure.md) | Déploiement : image, release, `deploy.sh`, `deploy-smoke`, sauvegardes, bordure (choix A ou B avec le propriétaire) | JB-003 | à faire |
 | JB-011 | Deuxième jeu à information cachée (valide la vue privée de bout en bout) | JB-009 | à faire |
 | JB-012 | Abus et exploitation : plafonds par connexion et par salle, nettoyage des salles et des invités inactifs, commande de santé en lecture seule | JB-009 | à faire |
+| [JB-013](tickets/JB-013-changer-de-pseudo.md) | Changer de pseudo à tout moment, même en salle (`PUT /api/v1/moi/pseudo`, tout ou rien entre `Identite` et `Salle`) | JB-006 | **fait** |
 
 Les deux premiers tickets se jouent **en séance avec le propriétaire** ; le reste peut être confié à des agents un par un, sans parallélisme tant que `Shared` n'est pas posé (JB-004).
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Identite\OutputAdapter;
 
 use App\Identite\Domain\Model\JoueurId;
+use App\Identite\Domain\Model\Pseudo;
 use App\Identite\Infrastructure\Repository\JoueurPostgreSQLRepository;
 use App\Tests\Helper\Base\DatabaseTestCase;
 use App\Tests\Helper\Builder\JoueurBuilder;
@@ -62,4 +63,23 @@ final class JoueurPostgreSQLRepositoryTest extends DatabaseTestCase
         self::assertSame('2026-12-21T01:00:00+00:00', $apres?->expireLe()->format(\DATE_ATOM));
         self::assertSame('Léa', $apres->pseudo()->valeur());
     }
+    public function testUnJoueurRenommePuisReenregistreGardeLeNouveauPseudo(): void
+    {
+        // Given un joueur enregistre
+        $repository = new JoueurPostgreSQLRepository($this->connexion());
+        $repository->enregistrer(JoueurBuilder::unJoueur()->avecPseudo('Lea')->creeLe('2026-12-20T12:00:00+00:00')->build());
+        $id = JoueurId::depuis(ControlledUuidGenerator::identifiant(1));
+        $maintenant = new \DateTimeImmutable('2026-12-20T13:00:00+00:00');
+        $joueur = $repository->trouverActif($id, $maintenant);
+        self::assertNotNull($joueur);
+
+        // When il se renomme et qu'on le reenregistre
+        self::assertTrue($joueur->renommer(Pseudo::depuis('Léa la boss')));
+        $repository->enregistrer($joueur);
+
+        // Then la base a le nouveau pseudo, et toujours une seule ligne
+        self::assertSame('Léa la boss', $repository->trouverActif($id, $maintenant)?->pseudo()->valeur());
+        self::assertSame(1, $this->compter('joueur'));
+    }
+
 }

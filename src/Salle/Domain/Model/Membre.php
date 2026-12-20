@@ -35,6 +35,11 @@ final readonly class Membre
         return $this->estHote;
     }
 
+    public function avecPseudo(Pseudo $pseudo): self
+    {
+        return new self($this->joueurId, $pseudo, $this->rejointLe, $this->estHote);
+    }
+
     public function devenirHote(): self
     {
         return new self($this->joueurId, $this->pseudo, $this->rejointLe, true);

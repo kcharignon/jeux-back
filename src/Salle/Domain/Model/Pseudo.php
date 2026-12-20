@@ -10,7 +10,7 @@ use App\Shared\Domain\Service\NormalisationTexte;
 /**
  * Le pseudo d'un membre DANS une salle (ADR 0007 points 3 et 7) : memes regles que celui d'un joueur (2 a 20 caracteres
  * NFC, sans caractere invisible), copiees ici parce qu'un contexte n'en importe pas un autre. Il est copie a l'arrivee et
- * ne change plus : le joueur retrouve son pseudo d'origine en revenant.
+ * suit le joueur quand il se renomme (`Salle::renommer`, JB-013) ; un retour apres coupure ne le change pas.
  */
 final readonly class Pseudo
 {

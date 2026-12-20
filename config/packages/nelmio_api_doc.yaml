@@ -18,11 +18,11 @@ nelmio_api_doc:
 
                 DUREE DE VIE. Tout est temporaire. Une salle vit 8 h depuis sa creation. Un joueur vit 8 h, repoussees de 8 h a chaque requete authentifiee quand il lui reste moins de 4 h ; INVARIANT : un joueur membre d'une salle non expiree n'expire jamais avant elle. Un joueur expire = il n'est plus membre d'aucune salle. Passe ce delai, l'uuid est inconnu : `401 NON_AUTHENTIFIE`, le front l'oublie et redemande un pseudo.
 
-                PSEUDO. Il est donne a la creation du joueur et sert par defaut. `creerSalle` et `rejoindreSalle` acceptent un `pseudo` optionnel propre a la salle (pour corriger un `PSEUDO_DEJA_PRIS` sans creer de nouveau joueur). Un joueur deja membre d'une salle y garde TOUJOURS son pseudo d'origine : le `pseudo` envoye est alors ignore.
+                PSEUDO. Il est donne a la creation du joueur et sert par defaut. `changerPseudo` (`PUT /api/v1/moi/pseudo`) le change a tout moment, MEME dans une salle : il change alors aussi dans la salle, tout ou rien. `creerSalle` et `rejoindreSalle` acceptent un `pseudo` optionnel propre a la salle (pour corriger un `PSEUDO_DEJA_PRIS` sans creer de nouveau joueur). Un joueur deja membre d'une salle y garde son pseudo : le `pseudo` envoye a `rejoindreSalle` est alors ignore (pour le changer : `changerPseudo`).
 
                 ERREURS. Toujours `{"error":{"message":"CODE_STABLE"}}`, codes listes dans le schema `CodeErreur`. Le texte lisible est le travail du front ; on reformule le texte, jamais le code.
 
-                PARCOURS. (1) Premier passage : `POST /joueurs`. (2) Rafraichissement de page : `GET /moi` rend le pseudo et la salle courante complete (ou null) : le front y retourne sans rien demander et sans second appel. (3) Lien d'invitation `/salle/{code}` : `POST /salles/{code}/rejoindre` (idempotent : rejoindre une salle dont on est deja membre rend la salle avec le pseudo d'origine).
+                PARCOURS. (1) Premier passage : `POST /joueurs`. (2) Rafraichissement de page : `GET /moi` rend le pseudo et la salle courante complete (ou null) : le front y retourne sans rien demander et sans second appel. (3) Lien d'invitation `/salle/{code}` : `POST /salles/{code}/rejoindre` (idempotent : rejoindre une salle dont on est deja membre rend la salle avec le pseudo qu'il y porte). (4) Changer de pseudo, a tout moment : `PUT /moi/pseudo` rend le joueur a jour (`GET /moi`), salle comprise.
 
                 LIMITES DE DEBIT (valeurs de depart, ajustees par mesure) : creation de joueur 30 par minute par adresse (un reseau domestique partage) ; lecture de salle 60 par minute par joueur ; autres routes authentifiees 60 par minute par joueur ; essais de code de salle inconnu (comptes sur `rejoindreSalle` seulement, jamais sur `lireSalle`) 30 par 10 minutes par adresse. Tout `429` porte `Retry-After`.
             version: "1.0.0"
@@ -131,7 +131,7 @@ nelmio_api_doc:
                             format: "date-time"
                             example: "2026-12-20T02:30:00+00:00"
                         joueurs:
-                            description: "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle : le front peut s'en servir de cle."
+                            description: "Membres, dans l'ordre d'arrivee. Le pseudo est unique dans la salle a chaque instant, mais il PEUT changer (`changerPseudo`) : ne pas s'en servir comme cle durable (l'ordre d'arrivee, lui, ne change pas)."
                             type: "array"
                             items:
                                 "$ref": "#/components/schemas/JoueurDansSalle"

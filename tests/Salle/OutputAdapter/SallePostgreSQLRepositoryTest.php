@@ -6,6 +6,7 @@ namespace App\Tests\Salle\OutputAdapter;
 
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
+use App\Salle\Domain\Model\Pseudo;
 use App\Salle\Infrastructure\Repository\SallePostgreSQLRepository;
 use App\Tests\Helper\Base\DatabaseTestCase;
 use App\Tests\Helper\Builder\SalleBuilder;
@@ -129,6 +130,28 @@ final class SallePostgreSQLRepositoryTest extends DatabaseTestCase
             "INSERT INTO membre_salle (salle_id, joueur_id, pseudo, cle_pseudo, rejoint_le, est_hote) VALUES (:salle, :joueur, 'Bruno', 'bruno', '2026-12-20 12:01:00', true)",
             ['salle' => ControlledUuidGenerator::identifiant(100), 'joueur' => ControlledUuidGenerator::identifiant(2)],
         );
+    }
+
+    public function testUnMembreRenommePuisReenregistreGardeSaPlaceEtLaCleDeSonNouveauPseudo(): void
+    {
+        // Given une salle de trois
+        $repository = $this->repository();
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->avecMembre(3, 'Chloe')->build());
+        $salle = $repository->trouverCourante($this->joueur(2));
+        self::assertNotNull($salle);
+
+        // When Bruno devient « Éric » et que la salle est reenregistree
+        $salle->renommer($this->joueur(2), Pseudo::depuis('Éric'));
+        $repository->enregistrer($salle);
+
+        // Then il est toujours au milieu, la cle de pseudo suit (« eric ») et libere l'ancienne : « Bruno » est de nouveau libre
+        $apres = $repository->trouverParCode(CodeSalle::depuis('K7M2QX'), new \DateTimeImmutable(self::MIDI));
+        self::assertNotNull($apres);
+        self::assertSame(['Lea', 'Éric', 'Chloe'], array_map(static fn ($m): string => $m->pseudo()->valeur(), $apres->membres()));
+        self::assertSame('eric', $this->connexion()->fetchOne('SELECT cle_pseudo FROM membre_salle WHERE joueur_id = :j', ['j' => ControlledUuidGenerator::identifiant(2)]));
+        $apres->rejoindre($this->joueur(4), Pseudo::depuis('Bruno'), new \DateTimeImmutable(self::MIDI));
+        $repository->enregistrer($apres);
+        self::assertSame(4, $this->compter('membre_salle'));
     }
 
     private function repository(): SallePostgreSQLRepository

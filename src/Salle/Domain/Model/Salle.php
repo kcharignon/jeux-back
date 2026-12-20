@@ -55,7 +55,7 @@ final class Salle
     }
 
     /**
-     * Idempotent : un joueur deja membre (rafraichissement, retour apres coupure) ne change rien, et garde son pseudo d'origine.
+     * Idempotent : un joueur deja membre (rafraichissement, retour apres coupure) ne change rien, et garde son pseudo (pour le changer : `renommer`).
      *
      * @throws SalleException `SALLE_PLEINE`, ou `PSEUDO_DEJA_PRIS` (la salle est alors inchangee)
      */
@@ -73,6 +73,28 @@ final class Salle
             }
         }
         $this->membres[] = new Membre($joueur, $pseudo, $maintenant, false);
+    }
+
+    /**
+     * Un membre change de pseudo quand il veut (ADR 0007 point 3, amende le 2026-12-20) ; qui n'est pas membre ne change rien.
+     * Il garde sa place et son rang. Une ecriture proche du sien (casse, accents) est permise : seuls les AUTRES comptent.
+     *
+     * @throws SalleException `PSEUDO_DEJA_PRIS` (la salle est alors inchangee)
+     */
+    public function renommer(JoueurId $joueur, Pseudo $pseudo): void
+    {
+        if (!$this->aMembre($joueur)) {
+            return;
+        }
+        foreach ($this->membres as $membre) {
+            if (!$membre->joueurId()->estLe($joueur) && $membre->pseudo()->cle() === $pseudo->cle()) {
+                throw SalleException::pseudoDejaPris();
+            }
+        }
+        $this->membres = array_map(
+            static fn (Membre $membre): Membre => $membre->joueurId()->estLe($joueur) ? $membre->avecPseudo($pseudo) : $membre,
+            $this->membres,
+        );
     }
 
     /** Sans reproche : qui n'est pas membre ne change rien. Si l'hote part, le membre arrive le plus tot le devient. */

@@ -69,4 +69,28 @@ final class JoueurTest extends TestCase
         self::assertFalse($plusTot);
         self::assertSame('2026-12-20T22:00:00+00:00', $joueur->expireLe()->format(\DATE_ATOM));
     }
+    public function testUnJoueurChangeDePseudoEtGardeSaVie(): void
+    {
+        // Given un joueur « Lea » qui expire a 20 h
+        $joueur = JoueurBuilder::unJoueur()->creeLe('2026-12-20T12:00:00+00:00')->build();
+
+        // When il se renomme, puis se « renomme » avec le meme pseudo
+        $change = $joueur->renommer(Pseudo::depuis('  Lea la boss '));
+        $identique = $joueur->renommer(Pseudo::depuis('Lea la boss'));
+
+        // Then le pseudo est normalise, l'expiration n'a pas bouge, rien n'a change la seconde fois
+        self::assertTrue($change);
+        self::assertFalse($identique);
+        self::assertSame('Lea la boss', $joueur->pseudo()->valeur());
+        self::assertSame('2026-12-20T20:00:00+00:00', $joueur->expireLe()->format(\DATE_ATOM));
+    }
+
+    public function testChangerLaCasseDeSonPseudoEstUnChangement(): void
+    {
+        $joueur = JoueurBuilder::unJoueur()->avecPseudo('Lea')->build();
+
+        self::assertTrue($joueur->renommer(Pseudo::depuis('LEA')));
+        self::assertSame('LEA', $joueur->pseudo()->valeur());
+    }
+
 }

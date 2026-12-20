@@ -20,7 +20,7 @@ final readonly class JoueurPostgreSQLRepository implements JoueurRepository
     public function trouverActif(JoueurId $id, \DateTimeImmutable $maintenant): ?Joueur
     {
         $ligne = $this->connexion->fetchAssociative(
-            'SELECT id, pseudo, cree_le, expire_le FROM joueur WHERE id = :id AND expire_le > :maintenant',
+            'SELECT id, pseudo, cree_le, expire_le FROM joueur WHERE id = :id AND expire_le > :maintenant FOR UPDATE',
             ['id' => $id->valeur(), 'maintenant' => InstantSql::versSql($maintenant)],
         );
         if (false === $ligne) {
@@ -39,7 +39,7 @@ final readonly class JoueurPostgreSQLRepository implements JoueurRepository
     {
         $this->connexion->executeStatement(
             'INSERT INTO joueur (id, pseudo, cree_le, expire_le) VALUES (:id, :pseudo, :cree_le, :expire_le)
-             ON CONFLICT (id) DO UPDATE SET expire_le = EXCLUDED.expire_le',
+             ON CONFLICT (id) DO UPDATE SET pseudo = EXCLUDED.pseudo, expire_le = EXCLUDED.expire_le',
             [
                 'id' => $joueur->id()->valeur(),
                 'pseudo' => $joueur->pseudo()->valeur(),

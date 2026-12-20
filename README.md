@@ -2,7 +2,7 @@
 
 Back PHP de **Soirée jeux** (`https://soiree-jeux.kantin.eu`) : API JSON et serveur temps réel WebSocket pour jouer à des jeux de société en ligne entre proches. Le front est dans le dépôt frère `jeux-front`.
 
-**État : squelette (JB-003), socle `Shared` (JB-004), joueurs par uuid (JB-005) et salles (JB-006) posés : les 7 routes du contrat existent (`make openapi-check` est complet), le front peut être testé contre le vrai back sur `http://localhost:18080`.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
+**État : squelette (JB-003), socle `Shared` (JB-004), joueurs par uuid (JB-005) et salles (JB-006) posés : les 8 routes du contrat existent, dont le changement de pseudo même en salle (JB-013) (`make openapi-check` est complet), le front peut être testé contre le vrai back sur `http://localhost:18080`.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Démarrer en cinq commandes
 
