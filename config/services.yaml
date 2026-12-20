@@ -17,6 +17,9 @@ services:
     _instanceof:
         App\Shared\Application\Purge\PurgeurExpires:
             tags: ['app.purgeur']
+        # Chaque jeu declare ses regles : le catalogue les rassemble (JB-008).
+        App\Jeu\Domain\Interface\ReglesDuJeu:
+            tags: ['app.jeu.regles']
 
     App\:
         resource: '../src/'
@@ -26,6 +29,8 @@ services:
             - '../src/*/Domain/Model/'
             - '../src/*/Domain/Event/'
             - '../src/*/Domain/Exception/'
+            # Alea d'une etape de partie : construit par `Partie` avec la graine, jamais injecte.
+            - '../src/Jeu/Domain/Service/AleaDeGraine.php'
             # Entites Doctrine : jamais des services.
             - '../src/*/Infrastructure/Entity/'
             # Objets de transport : commandes, requetes, DTO.

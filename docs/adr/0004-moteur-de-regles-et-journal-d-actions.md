@@ -10,7 +10,7 @@ Le produit portera plusieurs jeux de société, certains avec de l'information c
 
 ## Décision
 
-1. **Un jeu est un module du contexte `Game`** (`src/Game/Domain/Games/{NomDuJeu}/`) qui implémente le port `GameRules`. Le port décrit, en termes de domaine : l'identité du jeu et ses bornes de joueurs, la création de l'état initial (joueurs, options, source d'aléa), les actions légales d'un joueur, l'application d'une action (rend les événements produits), la vue de l'état pour un joueur donné, la fin de partie et le classement.
+1. **Un jeu est un module du contexte `Jeu`** (`src/Jeu/Domain/Jeux/{NomDuJeu}/`) qui implémente le port `ReglesDuJeu` (livré par JB-008 : état JSON-compatible, `Partie`, `Action`, `Transition`, échéances dans l'état, actions système `temps_ecoule`, test de contrat commun `ContratDeReglesTestCase`). Le port décrit, en termes de domaine : l'identité du jeu et ses bornes de joueurs, la création de l'état initial (joueurs, options, source d'aléa), les actions légales d'un joueur, l'application d'une action (rend les événements produits), la vue de l'état pour un joueur donné, la fin de partie et le classement.
 2. **Les règles sont pures et déterministes** : aucune horloge, aucun identifiant, aucun aléa autre que la `RandomSource` injectée, aucune base, aucun framework. Même état + même action + même graine = même résultat.
 3. **Journal d'actions** : une partie stocke sa graine (jamais envoyée à un client avant la fin de la partie, voire jamais) et la liste ordonnée des actions acceptées, chacune avec un numéro de séquence croissant sans trou. Un snapshot périodique de l'état accélère la reprise ; il est reconstructible depuis le journal. Une partie se **rejoue** donc exactement.
 4. **Une action à la fois par partie** : le numéro de séquence attendu est vérifié à l'écriture (verrou de l'agrégat ou version), deux actions simultanées ne s'appliquent jamais ensemble ; la seconde reçoit un refus clair et le client resynchronise.
@@ -23,7 +23,7 @@ Le produit portera plusieurs jeux de société, certains avec de l'information c
 
 - Positives : ajouter un jeu ne touche ni le transport ni la persistance ; rejeu et reprise gratuits ; triche côté client impossible par construction.
 - Négatives : discipline stricte sur la pureté ; un journal à stocker et à purger.
-- Garde-fou : tests de règles sans framework ; règle Deptrac « `Game\Domain` ne dépend de rien » ; test de contrat commun à tous les jeux (rejeu identique, vue privée, actions illégales refusées) ; PHPStan interdit `random_int`, `shuffle`, `rand`, `new \DateTimeImmutable` dans `Game\Domain`.
+- Garde-fou : tests de règles sans framework ; règle Deptrac « `Jeu\Domain` ne dépend de rien » ; test de contrat commun à tous les jeux (rejeu identique, vue privée, actions illégales refusées) ; PHPStan interdit `random_int`, `shuffle`, `rand`, `new \DateTimeImmutable` dans `Jeu\Domain`.
 
 ## Alternatives écartées
 

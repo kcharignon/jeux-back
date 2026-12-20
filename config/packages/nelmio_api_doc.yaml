@@ -35,6 +35,8 @@ nelmio_api_doc:
                 description: "Identite temporaire, sans compte"
             -   name: "Salle"
                 description: "Salles temporaires : creer, rejoindre par code, quitter"
+            -   name: "Jeu"
+                description: "Catalogue des jeux et parties"
             -   name: "Temps reel"
                 description: "Connexion WebSocket : ticket d'ouverture (le protocole est dans docs/realtime/)"
         components:
@@ -143,6 +145,30 @@ nelmio_api_doc:
                             items:
                                 "$ref": "#/components/schemas/JoueurDansSalle"
                     type: "object"
+                Jeu:
+                    required:
+                        - "id"
+                        - "nom"
+                        - "joueursMin"
+                        - "joueursMax"
+                    properties:
+                        id:
+                            description: "Identifiant stable du jeu, celui a donner pour lancer une partie."
+                            type: "string"
+                            example: "dessine-des-mots"
+                        nom:
+                            description: "Nom a afficher."
+                            type: "string"
+                            example: "Dessine des mots"
+                        joueursMin:
+                            description: "Nombre minimal de joueurs pour lancer une partie."
+                            type: "integer"
+                            example: 2
+                        joueursMax:
+                            description: "Nombre maximal de joueurs."
+                            type: "integer"
+                            example: 8
+                    type: "object"
                 JoueurDansSalle:
                     required:
                         - "id"
@@ -240,5 +266,10 @@ nelmio_api_doc:
                         - "SALLE_INTROUVABLE"
                         - "SALLE_PLEINE"
                         - "PSEUDO_DEJA_PRIS"
+                        - "PARTIE_INTROUVABLE"
+                        - "JEU_INCONNU"
+                        - "NOMBRE_DE_JOUEURS_INVALIDE"
+                        - "ACTION_ILLEGALE"
+                        - "PARTIE_TERMINEE"
                         - "TROP_DE_REQUETES"
                         - "ERREUR_INTERNE"
