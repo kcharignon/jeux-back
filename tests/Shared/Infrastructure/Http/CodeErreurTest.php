@@ -41,6 +41,8 @@ final class CodeErreurTest extends TestCase
                 'SALLE_INTROUVABLE' => 404,
                 'SALLE_PLEINE' => 409,
                 'PSEUDO_DEJA_PRIS' => 409,
+                'PAS_HOTE' => 403,
+                'PARTIE_EN_COURS' => 409,
                 'PARTIE_INTROUVABLE' => 404,
                 'JEU_INCONNU' => 404,
                 'NOMBRE_DE_JOUEURS_INVALIDE' => 422,

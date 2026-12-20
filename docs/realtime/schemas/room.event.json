@@ -38,7 +38,8 @@
           "enum": [
             "membre.arrive",
             "membre.parti",
-            "membre.renomme"
+            "membre.renomme",
+            "partie.lancee"
           ]
         },
         "donnees": {
@@ -131,6 +132,32 @@
                 },
                 "pseudo": {
                   "$ref": "commun.json#/$defs/Pseudo"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "nom": {
+              "const": "partie.lancee"
+            },
+            "donnees": {
+              "type": "object",
+              "required": [
+                "jeu",
+                "partieId"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "jeu": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "partieId": {
+                  "type": "string",
+                  "format": "uuid"
                 }
               }
             }

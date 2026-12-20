@@ -8,6 +8,7 @@ use App\Salle\Domain\Event\EvenementSalle;
 use App\Salle\Domain\Event\MembreArrive;
 use App\Salle\Domain\Event\MembreParti;
 use App\Salle\Domain\Event\MembreRenomme;
+use App\Salle\Domain\Event\PartieLancee;
 use App\Salle\Domain\Exception\SalleException;
 
 /**
@@ -32,6 +33,7 @@ final class Salle
         private readonly \DateTimeImmutable $expireLe,
         private readonly int $capacite,
         private array $membres,
+        private ?PartieEnCours $partie = null,
         /** @var list<EvenementSalle> en attente d'ecriture au journal */
         private array $evenements = [],
     ) {
@@ -47,6 +49,7 @@ final class Salle
             $maintenant->modify(self::DUREE_DE_VIE),
             self::CAPACITE,
             [new Membre($idHote, $hote, $pseudo, $maintenant, true)],
+            null,
             [new MembreArrive($idHote, $pseudo, true)],
         );
     }
@@ -54,7 +57,7 @@ final class Salle
     /**
      * Reserve a l'infrastructure et aux builders de test.
      *
-     * @param array{id: string, code: string, creeLe: \DateTimeImmutable, expireLe: \DateTimeImmutable, capacite: int, membres: list<array{id: string, joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}>} $donnees
+     * @param array{id: string, code: string, creeLe: \DateTimeImmutable, expireLe: \DateTimeImmutable, capacite: int, membres: list<array{id: string, joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}>, partie?: array{jeu: string, id: string}|null} $donnees
      */
     public static function charger(array $donnees): self
     {
@@ -68,6 +71,7 @@ final class Salle
                 static fn (array $membre): Membre => new Membre(MembreId::depuis($membre['id']), JoueurId::depuis($membre['joueurId']), Pseudo::depuis($membre['pseudo']), $membre['rejointLe'], $membre['estHote']),
                 $donnees['membres'],
             ),
+            isset($donnees['partie']) ? new PartieEnCours($donnees['partie']['jeu'], $donnees['partie']['id']) : null,
         );
     }
 
@@ -138,6 +142,30 @@ final class Salle
     }
 
     /**
+     * L'hote lance une partie : les membres d'aujourd'hui en sont les joueurs (qui arrivera apres regardera). Le nombre de joueurs
+     * que le jeu accepte est verifie par le jeu lui-meme, avant que la salle ne change.
+     *
+     * @return list<string> les identifiants publics des membres, dans l'ordre d'arrivee : les joueurs de la partie
+     *
+     * @throws SalleException `PAS_DANS_LA_SALLE`, `PAS_HOTE`, ou `PARTIE_EN_COURS` (la salle est alors inchangee)
+     */
+    public function lancerPartie(JoueurId $joueur, string $jeu, string $partieId): array
+    {
+        $lanceur = $this->membre($joueur) ?? throw SalleException::pasDansLaSalle();
+        if (!$lanceur->estHote()) {
+            throw SalleException::pasHote();
+        }
+        if (null !== $this->partie) {
+            throw SalleException::partieEnCours();
+        }
+
+        $this->partie = new PartieEnCours($jeu, $partieId);
+        $this->evenements[] = new PartieLancee($this->partie);
+
+        return array_map(static fn (Membre $membre): string => $membre->id()->valeur(), $this->membres);
+    }
+
+    /**
      * Les evenements leves depuis le chargement, dans l'ordre ; la liste est videe (un evenement n'est ecrit qu'une fois).
      *
      * @return list<EvenementSalle>
@@ -188,6 +216,11 @@ final class Salle
     public function capacite(): int
     {
         return $this->capacite;
+    }
+
+    public function partie(): ?PartieEnCours
+    {
+        return $this->partie;
     }
 
     /** @return list<Membre> dans l'ordre d'arrivee */

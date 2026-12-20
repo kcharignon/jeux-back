@@ -34,6 +34,20 @@ final class SalleCouranteAclTest extends TestCase
         );
     }
 
+    public function testLaPartieEnCoursEstTraduiteAussi(): void
+    {
+        // Given une salle qui joue
+        $id = ControlledUuidGenerator::identifiant(1);
+        $requetes = new StubQueryBus();
+        $requetes->repondre(LireSalleCouranteQuery::class, new SalleDTO('K7M2QX', 8, '2026-12-20T20:00:00+00:00', 5, [new JoueurDeSalleDTO('MEMBREAB', 'Léa', true, true)], new \App\Salle\Application\Query\LireSalle\PartieEnCoursDTO('dessine-des-mots', ControlledUuidGenerator::identifiant(9))));
+
+        // When Identite la lit
+        $salle = (new SalleCouranteAcl($requetes))->lire($id);
+
+        // Then la partie est dans le DTO d'Identite
+        self::assertEquals(new \App\Identite\Application\Query\LireMoi\PartieEnCoursDTO('dessine-des-mots', ControlledUuidGenerator::identifiant(9)), $salle?->partie);
+    }
+
     public function testSansSalleRendNull(): void
     {
         $requetes = new StubQueryBus();

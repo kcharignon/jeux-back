@@ -31,7 +31,7 @@ final class LireSalleApiControllerTest extends TestCase
         self::assertSame(200, $reponse->getStatusCode());
         $corps = json_decode((string) $reponse->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($corps);
-        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($corps));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs', 'partie'], array_keys($corps));
         self::assertIsArray($corps['joueurs']);
         self::assertIsArray($corps['joueurs'][0]);
         self::assertSame(['id', 'pseudo', 'estHote', 'estMoi'], array_keys($corps['joueurs'][0]));

@@ -6,6 +6,7 @@ namespace App\Salle\Infrastructure\Loader;
 
 use App\Salle\Application\Loader\SalleLoader;
 use App\Salle\Application\Query\LireSalle\JoueurDansSalleDTO;
+use App\Salle\Application\Query\LireSalle\PartieEnCoursDTO;
 use App\Salle\Application\Query\LireSalle\SalleDTO;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Shared\Infrastructure\Persistance\Colonne;
@@ -15,7 +16,7 @@ use Doctrine\DBAL\Connection;
 /** Lecture pour affichage : une jointure, l'ordre d'arrivee, une salle expiree n'existe pas, jamais d'identifiant de joueur dans le resultat. */
 final readonly class SallePostgreSQLLoader implements SalleLoader
 {
-    private const SELECTION = 'SELECT s.code, s.capacite, s.expire_le, s.derniere_seq, m.id_public, m.pseudo, m.est_hote, (m.joueur_id = :joueur) AS est_moi
+    private const SELECTION = 'SELECT s.code, s.capacite, s.expire_le, s.derniere_seq, s.partie_jeu, s.partie_id, m.id_public, m.pseudo, m.est_hote, (m.joueur_id = :joueur) AS est_moi
         FROM salle s JOIN membre_salle m ON m.salle_id = s.id';
 
     public function __construct(private Connection $connexion)
@@ -63,6 +64,7 @@ final readonly class SallePostgreSQLLoader implements SalleLoader
             InstantSql::depuisSql(Colonne::texte($lignes[0]['expire_le']))->format(\DATE_ATOM),
             Colonne::entier($lignes[0]['derniere_seq']),
             $joueurs,
+            null === $lignes[0]['partie_id'] ? null : new PartieEnCoursDTO(Colonne::texte($lignes[0]['partie_jeu']), Colonne::texte($lignes[0]['partie_id'])),
         );
     }
 }

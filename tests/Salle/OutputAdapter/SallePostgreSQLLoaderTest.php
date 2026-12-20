@@ -47,7 +47,7 @@ final class SallePostgreSQLLoaderTest extends DatabaseTestCase
         $json = json_encode($dto, JSON_THROW_ON_ERROR);
         $decode = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($decode);
-        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs'], array_keys($decode));
+        self::assertSame(['code', 'capacite', 'expireLe', 'seq', 'joueurs', 'partie'], array_keys($decode));
         self::assertStringNotContainsString('018f0000', $json);
     }
 
@@ -92,6 +92,22 @@ final class SallePostgreSQLLoaderTest extends DatabaseTestCase
         self::assertSame('AAAAAA', $eve?->code);
         self::assertNull($inconnu);
         self::assertNull($expiree);
+    }
+
+    public function testLaPartieEnCoursEstLueAvecSonJeuEtSonIdentifiant(): void
+    {
+        // Given une salle qui joue, et une autre qui ne joue pas
+        $this->enregistrer(SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecPartie('dessine-des-mots', 9)->build());
+        $this->enregistrer(SalleBuilder::uneSalle()->avecId(101)->avecCode('M7K2QX')->avecMembre(2, 'Bruno')->build());
+        $maintenant = new \DateTimeImmutable(self::A_13_H);
+
+        // When on les lit
+        $joue = $this->loader()->lireParCode('K7M2QX', ControlledUuidGenerator::identifiant(1), $maintenant);
+        $ne_joue_pas = $this->loader()->lireParCode('M7K2QX', ControlledUuidGenerator::identifiant(2), $maintenant);
+
+        // Then la premiere porte sa partie, la seconde null
+        self::assertSame(['dessine-des-mots', ControlledUuidGenerator::identifiant(9)], [$joue?->partie?->jeu, $joue?->partie?->id]);
+        self::assertNull($ne_joue_pas?->partie);
     }
 
     private function loader(): SallePostgreSQLLoader

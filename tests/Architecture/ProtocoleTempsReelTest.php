@@ -91,7 +91,9 @@ final class ProtocoleTempsReelTest extends TestCase
     {
         // Un message du serveur ne porte jamais l'uuid d'un joueur (secret) ; un client n'en envoie pas non plus.
         foreach (self::fichiers(self::RACINE.'/examples/*/valide-*.json') as $fichier) {
-            self::assertDoesNotMatchRegularExpression('/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}/', (string) file_get_contents($fichier), $fichier);
+            // Seul l'identifiant d'une PARTIE est un uuid public (`partieId`, `partie.id`) ; celui d'un joueur ne l'est jamais.
+            $sansPartie = preg_replace('/"(partieId|id)":\s*"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f-]{17}"/', '"id": "-"', (string) file_get_contents($fichier));
+            self::assertDoesNotMatchRegularExpression('/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}/', (string) $sansPartie, $fichier);
             self::assertStringNotContainsString('joueurId', (string) file_get_contents($fichier), $fichier);
         }
     }

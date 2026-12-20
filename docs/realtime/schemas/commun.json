@@ -70,7 +70,8 @@
         "capacite",
         "expireLe",
         "seq",
-        "joueurs"
+        "joueurs",
+        "partie"
       ],
       "additionalProperties": false,
       "properties": {
@@ -94,6 +95,17 @@
           "items": {
             "$ref": "#/$defs/JoueurDansSalle"
           }
+        },
+        "partie": {
+          "description": "La partie que joue la salle, ou null s'il n'y en a pas.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PartieEnCours"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -104,6 +116,26 @@
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/MembreId"
+      }
+    },
+    "PartieEnCours": {
+      "description": "Même forme que le schéma `PartieEnCours` du contrat REST.",
+      "type": "object",
+      "required": [
+        "jeu",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "jeu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        }
       }
     }
   }

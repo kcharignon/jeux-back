@@ -49,7 +49,7 @@ Un fichier de schéma par message : `docs/realtime/schemas/{type}.json` (JSON Sc
 | C → S | `room.join` | Suivre une salle dont on est membre ; `seq` = dernier événement connu. `id` obligatoire. |
 | C → S | `room.leave` | Ne plus suivre une salle (**ne quitte pas** la salle : c'est `POST …/quitter`). `id` obligatoire. |
 | S → C | `room.snapshot` | La salle entière pour CE joueur (`estMoi` calculé pour lui) et les membres présents ; **remplace** tout état local de cette salle. |
-| S → C | `room.event` | Un changement de salle, avec son `seq` : `membre.arrive`, `membre.parti` (avec le successeur si c'était l'hôte), `membre.renomme`. |
+| S → C | `room.event` | Un changement de salle, avec son `seq` : `membre.arrive`, `membre.parti` (avec le successeur si c'était l'hôte), `membre.renomme`, `partie.lancee` (l'hôte a lancé une partie : `jeu`, `partieId`). L'instantané `room.snapshot` porte la `partie` en cours de la salle (ou `null`). |
 | S → C | `room.presence` | Liste complète des membres connectés en ce moment (état éphémère, jamais rejoué, pas de `seq`). |
 | S → C | `ack` | L'intention de même `id` est traitée ; pour `room.join`, porte le `seq` courant. |
 | S → C | `error` | L'intention de même `id` est refusée (`id` absent si le message était illisible). |

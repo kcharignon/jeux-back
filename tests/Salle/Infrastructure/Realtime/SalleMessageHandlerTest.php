@@ -70,6 +70,7 @@ final class SalleMessageHandlerTest extends TestCase
                     ['id' => 'LEAAAAAA', 'pseudo' => 'Léa', 'estHote' => true, 'estMoi' => true],
                     ['id' => 'BRUNOAAA', 'pseudo' => 'Bruno', 'estHote' => false, 'estMoi' => false],
                 ],
+                'partie' => null,
             ],
             'presents' => ['LEAAAAAA'],
         ], $snapshot->payload);

@@ -21,6 +21,18 @@ final class SalleException extends ExceptionMetier
         return new self('PAS_DANS_LA_SALLE');
     }
 
+    /** Seul l'hote lance une partie. */
+    public static function pasHote(): self
+    {
+        return new self('PAS_HOTE');
+    }
+
+    /** Une partie est deja lancee dans cette salle. */
+    public static function partieEnCours(): self
+    {
+        return new self('PARTIE_EN_COURS');
+    }
+
     public static function pleine(): self
     {
         return new self('SALLE_PLEINE');

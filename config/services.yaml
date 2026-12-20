@@ -72,6 +72,9 @@ when@test:
         App\Shared\Domain\Interface\Clock:
             alias: App\Tests\Helper\Clock\FrozenClock
             public: true
+        # Un jeu pour tester le lancement de bout en bout tant que le vrai jeu n'existe pas (JB-016) : le catalogue de test le contient.
+        App\Tests\Helper\Jeu\MiniJeuDeComptage:
+            tags: ['app.jeu.regles']
         # Handlers d'essai de tests/Shared/Fixture (jamais charges hors test).
         App\Tests\Shared\Fixture\:
             resource: '../tests/Shared/Fixture/'
