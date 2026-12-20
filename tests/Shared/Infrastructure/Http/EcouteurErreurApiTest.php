@@ -59,6 +59,7 @@ final class EcouteurErreurApiTest extends TestCase
         yield 'methode interdite' => [new MethodNotAllowedHttpException(['GET']), 405, 'REQUETE_INVALIDE'];
         yield 'corps illisible' => [new BadRequestHttpException('JSON'), 400, 'REQUETE_INVALIDE'];
         yield 'corps invalide selon le noyau (422)' => [new HttpException(422, 'Validation'), 400, 'REQUETE_INVALIDE'];
+        yield 'type de corps inattendu (415)' => [new HttpException(415, 'Unsupported'), 400, 'REQUETE_INVALIDE'];
         yield 'non authentifie' => [new UnauthorizedHttpException('Bearer'), 401, 'NON_AUTHENTIFIE'];
         yield 'trop de requetes' => [new TooManyRequestsHttpException(30), 429, 'TROP_DE_REQUETES'];
         yield 'erreur serveur du noyau' => [new HttpException(503, 'Detail interne'), 503, 'ERREUR_INTERNE'];

@@ -22,10 +22,10 @@ final class HealthApiControllerTest extends ApiTestCase
 
     public function testUneRouteInconnueRepondDansLeFormatDesErreursEtSansCache(): void
     {
-        // When on appelle une route qui n'existe pas
+        // When on appelle une route qui n'existe pas (le routeur repond avant la securite : les routes sont publiques, dans le contrat)
         $reponse = $this->appeler('GET', '/api/v1/inconnu');
 
-        // Then 404 au format {error:{message}} avec un code stable, jamais la page d'erreur du noyau
+        // Then 404 au format {error:{message}} avec un code stable, jamais la page d'erreur du noyau, et sans cache
         self::assertSame(404, $reponse->getStatusCode());
         self::assertSame(['error' => ['message' => 'REQUETE_INVALIDE']], $this->json($reponse));
         self::assertStringContainsString('no-store', (string) $reponse->headers->get('Cache-Control'));

@@ -54,7 +54,7 @@ nelmio_api_doc:
                         example: "K7M2QX"
             responses:
                 RequeteInvalide:
-                    description: "JSON illisible, ou corps de type inattendu : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif."
+                    description: "JSON illisible, corps de type inattendu ou champ obligatoire absent : `REQUETE_INVALIDE`. Un corps absent est valide quand il est facultatif."
                     content:
                         "application/json":
                             schema:
@@ -101,7 +101,7 @@ nelmio_api_doc:
                             schema:
                                 "$ref": "#/components/schemas/Erreur"
                 PseudoInvalide:
-                    description: "Pseudo refuse : `PSEUDO_INVALIDE` (absent quand il est obligatoire, trop court, trop long, caractere de controle ou de formatage Unicode)."
+                    description: "Pseudo refuse : `PSEUDO_INVALIDE` (trop court, trop long, caractere de controle ou de formatage Unicode)."
                     content:
                         "application/json":
                             schema:
@@ -110,17 +110,6 @@ nelmio_api_doc:
                                 error:
                                     message: "PSEUDO_INVALIDE"
             schemas:
-                CreerJoueurCorps:
-                    required:
-                        - "pseudo"
-                    properties:
-                        pseudo:
-                            description: "2 a 20 caracteres apres normalisation (Unicode NFC, espaces de debut et de fin retires, espaces repetes reduits a un), sans caractere de controle (categorie Cc) ni de formatage (categorie Cf : zero-largeur, marques bidirectionnelles). Toujours affiche comme du texte, jamais comme du HTML."
-                            type: "string"
-                            maxLength: 20
-                            minLength: 2
-                            example: "Lea"
-                    type: "object"
                 Salle:
                     required:
                         - "code"

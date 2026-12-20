@@ -36,6 +36,12 @@ when@test:
             public: true
         App\Shared\Infrastructure\Bus\MessengerQueryBus:
             public: true
+        # Horloge figee en test : un test avance le temps (8 h) sans attendre.
+        App\Tests\Helper\Clock\FrozenClock:
+            public: true
+        App\Shared\Domain\Interface\Clock:
+            alias: App\Tests\Helper\Clock\FrozenClock
+            public: true
         # Handlers d'essai de tests/Shared/Fixture (jamais charges hors test).
         App\Tests\Shared\Fixture\:
             resource: '../tests/Shared/Fixture/'

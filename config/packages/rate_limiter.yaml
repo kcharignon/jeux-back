@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+# Plafonds de debit (ADR 0007 point 9) : valeurs de depart, a ajuster par mesure. Compteurs dans la base (pool
+# `cache.rate_limiter`, config/packages/cache.yaml), lus et ecrits sous verrou (`lock`). Branches par EcouteurLimiteDebit.
+rate_limiter:
+    # Huit amis sur le meme Wi-Fi arrivent ensemble : 30 creations par minute par adresse.
+    creation_joueur:
+        policy: sliding_window
+        limit: 30
+        interval: '1 minute'
+        cache_pool: cache.rate_limiter
+    # Toute route authentifiee sans plafond propre : 60 par minute par joueur.
+    api_authentifie:
+        policy: sliding_window
+        limit: 60
+        interval: '1 minute'
+        cache_pool: cache.rate_limiter

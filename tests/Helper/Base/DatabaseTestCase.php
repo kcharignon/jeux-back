@@ -25,6 +25,15 @@ abstract class DatabaseTestCase extends KernelTestCase
         return $connexion;
     }
 
+    /** Nombre de lignes d'une table (le nom vient du test, jamais d'une saisie). */
+    protected function compter(string $table): int
+    {
+        $total = $this->connexion()->fetchOne('SELECT count(*) FROM '.$table);
+        self::assertIsNumeric($total);
+
+        return (int) $total;
+    }
+
     protected function entityManager(): EntityManagerInterface
     {
         return self::getContainer()->get('doctrine.orm.entity_manager');

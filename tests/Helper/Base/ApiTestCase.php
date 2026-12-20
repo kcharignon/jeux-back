@@ -38,6 +38,15 @@ abstract class ApiTestCase extends KernelTestCase
         return self::$kernel?->handle($requete) ?? throw new \LogicException('Noyau non demarre.');
     }
 
+    /** Comme `appeler`, avec un corps texte envoye tel quel (JSON illisible, par exemple). */
+    protected function appelerBrut(string $methode, string $adresse, string $corps): Response
+    {
+        $requete = Request::create($adresse, $methode, [], [], [], [], $corps);
+        $requete->headers->set('Content-Type', 'application/json');
+
+        return self::$kernel?->handle($requete) ?? throw new \LogicException('Noyau non demarre.');
+    }
+
     /** @return array<string, mixed> */
     protected function json(Response $reponse): array
     {

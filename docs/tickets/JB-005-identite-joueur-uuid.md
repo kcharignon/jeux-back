@@ -30,6 +30,19 @@ Un proche ouvre le site pour la première fois, tape son pseudo, c'est tout : il
 - Un pseudo vide, d'un caractère, de 21 caractères ou contenant un caractère invisible de formatage est refusé avec `PSEUDO_INVALIDE`.
 - `make quality` et `make test` verts, `make openapi-check` vert sans écart.
 
+## Réalisé (2026-12-20)
+
+Fait comme décrit ; les points qui ne se déduisent pas du code :
+
+- **Contrat** : aucun écart, `make openapi-check` est vert (3 opérations codées, 4 « à venir » pour JB-006). Deux précisions de texte seulement : un `pseudo` **absent** du corps (ou d'un autre type que du texte) est un **400 `REQUETE_INVALIDE`** (le schéma le déclare obligatoire) ; un pseudo présent mais refusé par le domaine est un **422 `PSEUDO_INVALIDE`**. Le schéma du corps s'appelle `CreerJoueurCorps`.
+- **Sécurité** : deux pare-feux (`public` : `health` et `POST /joueurs`, sans authentification ; `api` : tout le reste de `/api/`, sans état, authentificateur `UuidAuthenticator`). Le routeur répond avant la sécurité : une route ou une méthode inconnue donne 404 ou 405 même sans identifiant (les routes sont publiques, dans le contrat). L'identifiant d'utilisateur de Symfony est une **empreinte** de l'uuid (elle finit dans des jetons et des journaux), jamais l'uuid.
+- **Anti-fuite** : `MasqueSecretsProcessor` masque les uuid et les en-têtes `Bearer` dans tout journal ; `zend.exception_ignore_args = On` en production (les arguments d'une trace ne portent plus l'uuid) ; un test balaie des réponses de toute nature et vérifie que l'uuid n'est que dans la réponse de `POST /joueurs`.
+- **Plafonds** (`rate_limiter.yaml`) : `creation_joueur` 30 par minute par adresse (IPv6 : par préfixe /64, `CleAdresse`), `api_authentifie` 60 par minute par joueur ; `health` jamais limitée. Les compteurs vivent dans PostgreSQL (table `cache_items`, pool `cache.rate_limiter`) sous verrou (`LOCK_DSN=flock`, valable pour un seul processus PHP ; à revoir si JB-010 passe à plusieurs). **Derrière la bordure Caddy, renseigner `TRUSTED_PROXIES`** (JB-010), sinon toutes les requêtes ont l'adresse de la bordure et se comptent ensemble.
+- **Persistance** : DBAL direct (`JoueurPostgreSQLRepository`, `ON CONFLICT` pour l'écriture), l'ORM ne sert qu'au middleware transactionnel du bus. Instants en UTC, `timestamp(6)` (`InstantSql`).
+- **Provisoire** : `AucuneSalleCouranteLoader` rend toujours « aucune salle » ; JB-006 le remplace par l'adaptateur `Infrastructure/Acl/`.
+- **Bogue évité par un test** : le `$` de fin d'une expression régulière accepte un retour à la ligne final ; l'uuid est ancré avec le modificateur `D` dans `JoueurId` et `UuidAuthenticator`.
+- Le seuil de couverture passe à 99,18 %.
+
 ## Hors périmètre
 
 Changement de pseudo en place (refusé, ADR 0007 point 3), aperçu public d'une salle, identifiant public opaque (JB-007), purge planifiée (JB-012).

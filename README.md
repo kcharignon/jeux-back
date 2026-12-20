@@ -2,7 +2,7 @@
 
 Back PHP de **Soirée jeux** (`https://soiree-jeux.kantin.eu`) : API JSON et serveur temps réel WebSocket pour jouer à des jeux de société en ligne entre proches. Le front est dans le dépôt frère `jeux-front`.
 
-**État : squelette (JB-003) et socle `Shared` (JB-004) posés ; les routes métier arrivent avec JB-005 et JB-006.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
+**État : squelette (JB-003), socle `Shared` (JB-004) et joueurs par uuid (JB-005 : `POST /api/v1/joueurs`, `GET /api/v1/moi`) posés ; les salles arrivent avec JB-006.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Démarrer en cinq commandes
 
@@ -62,4 +62,4 @@ Exemple : `API_PORT=18090 make start`.
 ## Reprendre le travail
 
 1. Lire `CLAUDE.md` puis `docs/roadmap.md`.
-2. Ticket suivant : `docs/tickets/` (JB-005 : joueurs et authentification par uuid).
+2. Ticket suivant : `docs/tickets/` (JB-006 : créer, rejoindre et quitter une salle).

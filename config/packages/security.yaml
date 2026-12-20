@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../schema.json
+# API sans etat (ADR 0006, 0007) : pas de session, pas de cookie, pas de mot de passe. `Authorization: Bearer <uuid v7>`.
+# `health` et `POST /joueurs` sont publics ; tout le reste de `/api/v1` exige un joueur (401 NON_AUTHENTIFIE sinon,
+# y compris pour une route qui n'existe pas : on ne revele rien a qui n'a pas d'identifiant).
+security:
+    firewalls:
+        public:
+            pattern: ^/api/v1/(health|joueurs)$
+            security: false
+        api:
+            pattern: ^/api/
+            stateless: true
+            custom_authenticators:
+                - App\Identite\Infrastructure\Http\Security\UuidAuthenticator
+
+    access_control:
+        - { path: ^/api/v1/, roles: IS_AUTHENTICATED_FULLY }

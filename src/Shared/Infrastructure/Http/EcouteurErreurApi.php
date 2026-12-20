@@ -17,8 +17,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * - une exception metier rend son code et le statut de ce code ;
  * - une erreur HTTP du noyau (route inconnue, corps illisible, plafond de debit) rend `REQUETE_INVALIDE`,
- *   `NON_AUTHENTIFIE` ou `TROP_DE_REQUETES`, en gardant ses en-tetes (`Retry-After`) ; la validation d'un corps
- *   (422 du noyau) devient un 400 : le contrat reserve le 422 aux regles metier (`PSEUDO_INVALIDE`) ;
+ *   `NON_AUTHENTIFIE` ou `TROP_DE_REQUETES`, en gardant ses en-tetes (`Retry-After`) ; un corps invalide ou
+ *   d'un type inattendu (422, 415 du noyau) devient un 400 : le contrat reserve le 422 aux regles metier (`PSEUDO_INVALIDE`) ;
  * - le reste est une `ERREUR_INTERNE` 500 SANS detail (la cause va au journal, jamais dans la reponse).
  *
  * Le texte lisible est le travail du front.
@@ -49,8 +49,8 @@ final readonly class EcouteurErreurApi
         } elseif ($exception instanceof HttpExceptionInterface) {
             $statut = $exception->getStatusCode();
             $entetes = $exception->getHeaders();
-            // Le contrat n'a que 400 pour une requete mal formee : la validation d'un corps (422 du noyau) devient 400.
-            if (422 === $statut) {
+            // Le contrat n'a que 400 pour une requete mal formee : corps invalide (422 du noyau), type de corps inattendu (415)...
+            if ($statut >= 400 && $statut < 500 && !in_array($statut, [401, 403, 404, 405, 429], true)) {
                 $statut = 400;
             }
             $code = match (true) {

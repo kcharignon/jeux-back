@@ -31,6 +31,13 @@ Les joueurs sont des proches non techniques qui rejoignent une soirée depuis un
 - Négatives : l'uuid dans le `localStorage` est lisible par tout script qui s'exécuterait dans la page (XSS) : qui le vole **joue à la place du joueur** jusqu'à son expiration. Risque **accepté par le propriétaire** car les données sont temporaires et sans valeur ; il se réduit côté front par la CSP stricte, un affichage des pseudos toujours en texte et aucune dépendance de script tierce. Un joueur qui vide son navigateur, ou qui rouvre le lien dans un autre navigateur (celui d'une messagerie par exemple), devient un **nouveau joueur** : son ancienne place reste occupée (« joueur fantôme ») jusqu'à l'expiration de la salle. À traiter avec la présence du temps réel (JB-007) : membre inactif libéré, ou exclusion par l'hôte (à décider avec le propriétaire). Pas d'historique durable.
 - Garde-fou : tests du limiteur, de l'expiration et de la prolongation, de `401` identique pour inconnu et expiré, de l'absence d'uuid dans toute réponse d'un autre joueur, de l'idempotence de `rejoindre`, du ticket (usage unique, expiration, mauvais joueur).
 
+## Mise en œuvre (JB-005, 2026-12-20)
+
+- Deux pare-feux Symfony sans état : `public` (`health` et `POST /api/v1/joueurs`) et `api` (le reste de `/api/`, authentificateur `UuidAuthenticator`, `access_control` exigeant un joueur). Le routeur répond avant la sécurité (404, 405).
+- L'identifiant d'utilisateur Symfony est une **empreinte** (16 premiers caractères du SHA-256) de l'uuid : il apparaît dans des jetons et des journaux, l'uuid jamais. `MasqueSecretsProcessor` masque en plus tout uuid et `Bearer …` d'un journal ; `zend.exception_ignore_args = On` en production.
+- Les plafonds (point 9) sont comptés par `EcouteurLimiteDebit` (Rate Limiter Symfony, fenêtre glissante), compteurs dans la table `cache_items` de PostgreSQL, sous verrou `flock` (un seul processus PHP). Derrière la bordure, `TRUSTED_PROXIES` doit lister ses adresses (JB-010), sinon la clé « adresse » est celle de la bordure.
+- Un corps sans `pseudo` ou de mauvais type est un `400 REQUETE_INVALIDE` ; un pseudo refusé par le domaine, un `422 PSEUDO_INVALIDE`.
+
 ## Alternatives écartées
 
 - JWT d'accès en mémoire + jeton de rafraîchissement en cookie `HttpOnly` (proposition initiale) → plus sûr contre le vol par script, mais plus de pièces (rotation, cookie, CORS/CSRF) pour des données sans valeur ; le propriétaire préfère un uuid stocké par le front.

@@ -2,6 +2,10 @@
 # API sans etat (ADR 0006) : ni session, ni cookie, ni CSRF.
 framework:
     secret: '%env(APP_SECRET)%'
+    # Derriere la bordure (Caddy, ADR 0009) : `TRUSTED_PROXIES` liste ses adresses, sinon toute requete a l'adresse de la
+    # bordure et les plafonds par adresse comptent tout le monde ensemble. Vide en developpement.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
 
 when@test:
     framework:
