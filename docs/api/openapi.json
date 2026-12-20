@@ -424,6 +424,42 @@
                     }
                 }
             }
+        },
+        "/api/v1/realtime/tickets": {
+            "post": {
+                "tags": [
+                    "Temps reel"
+                ],
+                "summary": "Obtenir un ticket pour ouvrir la connexion temps reel",
+                "description": "Le navigateur ne peut pas envoyer d'en-tete `Authorization` en ouvrant un WebSocket, et l'uuid du joueur ne doit jamais figurer dans une adresse. Le front demande donc un ticket ici (avec son `Bearer`), puis l'envoie dans le premier message `hello` de la connexion (protocole : `docs/realtime/protocole.md`). Le ticket est SECRET, a usage unique et valable `expireDans` secondes : en demander un nouveau a chaque (re)connexion, sans le garder ni l'afficher. Le serveur n'en conserve que l'empreinte.",
+                "operationId": "emettreTicketRealtime",
+                "responses": {
+                    "201": {
+                        "description": "Ticket emis. Rendu par cette seule reponse.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketRealtime"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/NonAuthentifie"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TropDeRequetes"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/ErreurInattendue"
+                    }
+                },
+                "security": [
+                    {
+                        "JoueurUuid": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -741,6 +777,26 @@
                     }
                 },
                 "type": "object"
+            },
+            "TicketRealtime": {
+                "required": [
+                    "ticket",
+                    "expireDans"
+                ],
+                "properties": {
+                    "ticket": {
+                        "description": "Ticket SECRET, a usage unique, a envoyer dans le message `hello` de la connexion WebSocket. 43 caracteres base64url. Rendu par cette seule reponse ; jamais dans une adresse, un journal ou l'interface.",
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{43}$",
+                        "example": "q3H2n0kXw7e-1B9sZr5Yp4TfGv8uJm6LdA_cOiRhNzE"
+                    },
+                    "expireDans": {
+                        "description": "Secondes de validite (30) : ouvrir la connexion tout de suite.",
+                        "type": "integer",
+                        "example": 30
+                    }
+                },
+                "type": "object"
             }
         }
     },
@@ -756,6 +812,10 @@
         {
             "name": "Salle",
             "description": "Salles temporaires : creer, rejoindre par code, quitter"
+        },
+        {
+            "name": "Temps reel",
+            "description": "Connexion WebSocket : ticket d'ouverture (le protocole est dans docs/realtime/)"
         }
     ]
 }

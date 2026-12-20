@@ -35,7 +35,7 @@ Règles : [`docs/jeux/dessine-des-mots.md`](jeux/dessine-des-mots.md). Décision
 | Ticket | Titre | Dépend de | État |
 |---|---|---|---|
 | JB-014 | Données : 20 000 mots français pondérés (`data/dessine-des-mots/mots.json`, sources et licences, vérification) | — | à faire |
-| JB-007.1 | Fondations REST : ticket WebSocket, journal d'événements de salle, identifiant public de membre | JB-006, JB-013 | en cours : journal et identifiant public faits (PR du 2026-12-20), ticket WebSocket à faire |
+| JB-007.1 | Fondations REST : ticket WebSocket, journal d'événements de salle, identifiant public de membre | JB-006, JB-013 | fait (2026-12-20 : journal et identifiant public, puis ticket WebSocket) |
 | JB-007.2 | Contrat WebSocket : protocole figé, JSON Schema, exemples | JB-007.1 | à faire |
 | JB-007.3 | Serveur temps réel (`app:realtime:run`), reprise, présence | JB-007.2 | à faire |
 | JB-015 | Dictionnaire pondéré : chargement, poids en base, tirage de 3 mots, `app:mots:verifier` et `app:mots:exporter` | JB-014 | à faire |

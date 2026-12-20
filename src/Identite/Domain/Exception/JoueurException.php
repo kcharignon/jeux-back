@@ -14,7 +14,7 @@ final class JoueurException extends ExceptionMetier
         return new self('PSEUDO_INVALIDE');
     }
 
-    /** Joueur inconnu ou expire : pour l'appelant, c'est « non authentifie ». */
+    /** Joueur inconnu ou expire, ou ticket WebSocket mal forme, inconnu, deja utilise ou expire : pour l'appelant, c'est « non authentifie ». */
     public static function inconnu(): self
     {
         return new self('NON_AUTHENTIFIE');
