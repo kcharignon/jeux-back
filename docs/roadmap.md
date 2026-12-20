@@ -19,7 +19,7 @@ Les tickets **ouverts** (étiquette `ticket`) et les **questions au propriétair
 | [JB-005](tickets/JB-005-identite-joueur-uuid.md) | `Identite` : joueur temporaire par pseudo, uuid v7, authentificateur `Bearer`, durée de vie 8 h prolongée, `GET /moi`, plafonds (contrat : `docs/api/openapi.json`) | JB-004 | **fait** (branche `feat/jb-005-identite-joueur`) |
 | [JB-006](tickets/JB-006-salle-creer-rejoindre-quitter.md) | `Salle` : créer une salle, la rejoindre par code ou lien (idempotent, reprise de place), quitter, lire la salle, expiration 8 h, purge (REST, contrat : `docs/api/openapi.json`) | JB-005 | **fait** (branche `feat/jb-006-salle`) |
 | [JB-007](tickets/JB-007-serveur-temps-reel-v1.md) | Serveur temps réel v1 en trois étapes (ticket + journal d'événements + identifiant public ; contrat WebSocket et schémas ; serveur) : connexion par ticket, abonnement à la salle, diffusion, reprise, présence, accusés et erreurs ([ADR 0011](adr/0011-evenements-de-salle-entre-api-et-temps-reel.md)) | JB-002, JB-006, JB-013 | à faire (conception écrite) |
-| JB-008 | `Game` : port `GameRules`, journal d'actions, premier jeu traceur (morpion), vue privée, test de contrat commun | JB-007 | à faire |
+| JB-008 | Socle `Jeu` : port `ReglesDuJeu`, agrégat `Partie`, journal d'actions, catalogue `GET /api/v1/jeux`, lancement par l'hôte (`POST /salles/{code}/parties`), vue privée, chronomètres (échéances), test de contrat commun. Le premier jeu est « Dessine des mots » (le morpion n'est plus nécessaire, ADR 0012) | JB-007 | à faire |
 | JB-009 | Reprise : numéros de séquence, resynchronisation, snapshot, redémarrage du processus sans perdre de partie | JB-008 | à faire |
 | [JB-010](tickets/JB-010-deploiement-et-bordure.md) | Déploiement : image, release, `deploy.sh`, `deploy-smoke`, sauvegardes, bordure (choix A ou B avec le propriétaire) | JB-003 | à faire |
 | JB-011 | Deuxième jeu à information cachée (valide la vue privée de bout en bout) | JB-009 | à faire |
@@ -27,6 +27,21 @@ Les tickets **ouverts** (étiquette `ticket`) et les **questions au propriétair
 | [JB-013](tickets/JB-013-changer-de-pseudo.md) | Changer de pseudo à tout moment, même en salle (`PUT /api/v1/moi/pseudo`, tout ou rien entre `Identite` et `Salle`) | JB-006 | **fait** |
 
 Les deux premiers tickets se jouent **en séance avec le propriétaire** ; le reste peut être confié à des agents un par un, sans parallélisme tant que `Shared` n'est pas posé (JB-004).
+
+## Premier jeu : « Dessine des mots »
+
+Règles : [`docs/jeux/dessine-des-mots.md`](jeux/dessine-des-mots.md). Décisions : [ADR 0012](adr/0012-premier-jeu-dessine-des-mots.md). **Le détail des tâches est dans les issues GitHub** (étiquette `jeu`), une par ligne ci-dessous. Ordre de travail (un seul sous-agent à la fois, l'assistant principal fait le reste) : liste de mots → étapes JB-007 (en parallèle : moteur de dessin du front) → JB-008 → règles et dictionnaire → jeu en direct → écrans du front → essai de bout en bout.
+
+| Ticket | Titre | Dépend de | État |
+|---|---|---|---|
+| JB-014 | Données : 20 000 mots français pondérés (`data/dessine-des-mots/mots.json`, sources et licences, vérification) | — | à faire |
+| JB-007.1 | Fondations REST : ticket WebSocket, journal d'événements de salle, identifiant public de membre | JB-006, JB-013 | à faire |
+| JB-007.2 | Contrat WebSocket : protocole figé, JSON Schema, exemples | JB-007.1 | à faire |
+| JB-007.3 | Serveur temps réel (`app:realtime:run`), reprise, présence | JB-007.2 | à faire |
+| JB-015 | Dictionnaire pondéré : chargement, poids en base, tirage de 3 mots, `app:mots:verifier` et `app:mots:exporter` | JB-014 | à faire |
+| JB-008 | Socle `Jeu` (ligne plus haut) | JB-007.3 | à faire |
+| JB-016 | Règles pures de « Dessine des mots » : phases, barème, devinettes, validation du dessin, vues privées | JB-008, JB-015 | à faire |
+| JB-017 | « Dessine des mots » en direct : messages `game.*`, minuteries serveur, relais du dessin, reprise, essai à deux clients | JB-016 | à faire |
 
 ## Hors périmètre (noté, non traité)
 
