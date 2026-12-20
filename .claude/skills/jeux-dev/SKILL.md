@@ -21,8 +21,8 @@ description: Développer une fonctionnalité du back `jeux-back` (PHP, Symfony, 
 - `QueryHandler` n'appelle **jamais** un `Repository` ; `CommandHandler` n'appelle **jamais** un `Loader` ; une lecture ne modifie pas l'état (créer si absent = une commande puis une requête).
 - Un Loader rend des **DTO**, jamais un modèle. Un DTO est `final readonly`, propriétés publiques, sans logique ; tout calcul d'affichage est précalculé par le Loader.
 - `ModelTrait::toArray()` (sérialisation générique) n'est **jamais** une sortie HTTP ni WebSocket : il exposerait des champs privés, et pour un jeu, des cartes cachées.
-- Modèle : `create()` pour créer, `load()` réservé à l'infrastructure et aux builders de test. Identifiants, dates et **aléa** injectés (`UuidGenerator`, `Clock`, `RandomSource`). Un agrégat référence les autres par identifiant. Un cas d'usage charge un agrégat **une seule fois**.
-- Controllers : un controller = une route = une action, aucune logique métier, injecter les **interfaces** des bus. L'utilisateur vient du jeton, jamais du corps.
+- Langue : code **français sans accent**, sauf termes techniques (ADR 0002 point 8). Modèle : `creer()` pour créer, `charger()` réservé à l'infrastructure et aux builders de test. Identifiants, dates et **aléa** injectés (`UuidGenerator`, `Clock`, `RandomSource`). Un agrégat référence les autres par identifiant. Un cas d'usage charge un agrégat **une seule fois**.
+- Controllers : un controller = une route = une action, aucune logique métier, injecter les **interfaces** des bus. Le joueur vient de l'uuid `Bearer` (`#[CurrentUser]`), jamais du corps.
 - Jamais de requête Doctrine (QueryBuilder, DQL, SQL) hors `Infrastructure/Repository` et `Infrastructure/Loader`.
 - Une nouvelle écriture sur un agrégat modifiable en concurrence appelle la vérification de version (`ETag` / `If-Match`) ou, pour une partie, la séquence attendue (ADR 0004).
 
@@ -40,10 +40,10 @@ description: Développer une fonctionnalité du back `jeux-back` (PHP, Symfony, 
 | Impl. repository | `…/Infrastructure/Repository/` | `{X}PostgreSQLRepository` |
 | Controller API | `…/Infrastructure/Http/Api/{UseCase}/` | `{UseCase}ApiController` (+ `{UseCase}Payload` / `RequestQuery`) |
 | Adaptateur WebSocket | `…/Infrastructure/Realtime/` | un par type de message entrant |
-| Exception | `…/Domain/Exception/` | `{Aggregate}Exception` + méthodes statiques (`notFound()`) |
+| Exception | `…/Domain/Exception/` | `{Agregat}Exception` + méthodes statiques (`introuvable()`) |
 | Doubles de test | `tests/Helper/InMemoryRepository/`, `InMemoryLoader/`, `Builder/` | `{X}InMemoryRepository`, `{X}InMemoryLoader`, `{X}Builder` |
 
-Verbes : `Get{X}` un élément, `List{X}` une collection, `Is{X}` / `Has{X}` un prédicat (le handler rend un `bool`). Un prédicat booléen de port est préférable à l'hydratation d'agrégats pour poser une question d'existence ou d'état.
+Verbes : `Lire{X}` un élément, `Lister{X}` une collection, `Est{X}` / `A{X}` un prédicat (le handler rend un `bool`). Un prédicat booléen de port est préférable à l'hydratation d'agrégats pour poser une question d'existence ou d'état.
 
 ## 3. Recettes
 

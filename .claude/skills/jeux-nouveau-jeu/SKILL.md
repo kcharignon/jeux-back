@@ -28,7 +28,7 @@ Décision : ADR 0004. Un jeu n'ajoute **aucun** code de transport, de persistanc
 
 - **Pur et déterministe** : même état + même action + même graine = même résultat. Aucune horloge, aucun identifiant généré, aucun `random_int`, `shuffle` ou `rand` : l'aléa passe par `RandomSource`. Un mélange est une fonction de la source injectée.
 - **Le joueur qui agit vient de la connexion**, jamais du message. L'action ne porte pas « qui je suis ».
-- **Toute action est vérifiée** par le domaine : bon joueur, bonne phase, action légale. Une action illégale lève une exception de domaine à code stable (`NOT_YOUR_TURN`, `ILLEGAL_ACTION`) et **ne change rien**.
+- **Toute action est vérifiée** par le domaine : bon joueur, bonne phase, action légale. Une action illégale lève une exception de domaine à code stable (`PAS_TON_TOUR`, `ACTION_ILLEGALE`) et **ne change rien**.
 - **Aucune information cachée dans un événement public.** Un tirage de carte est un événement privé pour le joueur qui pioche et un événement public (« X pioche une carte ») pour les autres.
 - **Chronomètre** : une échéance est une donnée d'état (instant calculé avec l'horloge **fournie**) ; l'expiration est une action système appliquée par le serveur quand l'échéance passe, jamais décidée par un client.
 - **Fin de partie** : classement et raison (victoire, abandon, temps) sont des données du domaine ; un abandon est une règle du jeu (qui gagne si un joueur part ?), décidée avec le propriétaire.

@@ -12,7 +12,7 @@ Statuts au 2026-12-19 : l'ADR 0001 reflète ce que le propriétaire a décidé. 
 | [0004](0004-moteur-de-regles-et-journal-d-actions.md) | Moteur de règles pur et déterministe, journal d'actions, vue privée | Proposed |
 | [0005](0005-protocole-temps-reel-et-contrat.md) | Protocole temps réel versionné, contrat en JSON Schema | Proposed |
 | [0006](0006-api-rest-v1.md) | API REST `/api/v1`, erreurs en codes, contrat OpenAPI versionné | Proposed |
-| [0007](0007-identite-et-sessions.md) | Identité des joueurs : invités d'abord, jeton en mémoire, ticket WebSocket | Proposed |
+| [0007](0007-identite-et-sessions.md) | Identité des joueurs : invités temporaires, uuid v7 gardé par le front, ticket WebSocket | Accepted (2026-12-19, propriétaire) |
 | [0008](0008-tests-et-garde-fous.md) | Pyramide de tests et garde-fous qualité | Proposed |
 | [0009](0009-deploiement-et-hebergement-partage.md) | Déploiement par release, bordure partagée, hébergement avec un autre projet | Proposed |
 | [0010](0010-pile-technique-et-environnement-docker.md) | Pile technique (Symfony, PostgreSQL) et environnement de développement Docker | Proposed |

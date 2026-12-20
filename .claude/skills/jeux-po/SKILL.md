@@ -27,11 +27,11 @@ Le ticket contient : le parcours heureux **avant / après** (touches), les codes
 
 ## 3. Vocabulaire du produit (impératif pour les noms publics : codes, routes, champs)
 
-Le glossaire complet est dans le front. Pour le back : un **concept = un mot**, partout (contrat, code, documentation, base). Mots du produit : **salle** (là où on se retrouve), **partie** (le jeu en cours), **joueur**, **pseudo**, **code de salle**, **invitation** (le lien). Éviter dans les noms publics : `lobby`, `session`, `match`, `table`, `host` (préférer `room`, `game`, `player`, `owner`, selon le glossaire) ; une même chose ne porte jamais deux noms. Les codes d'erreur sont en anglais, stables, **décrivent la cause** (`ROOM_FULL`, `GAME_ALREADY_STARTED`), jamais l'implémentation.
+Le glossaire complet est dans le front. Pour le back : un **concept = un mot**, partout (contrat, code, documentation, base). Mots du produit : **salle** (là où on se retrouve), **partie** (le jeu en cours), **joueur**, **pseudo**, **code de salle**, **invitation** (le lien). Le code étant en français (ADR 0002 point 8), les noms publics suivent le glossaire tel quel : `salle`, `partie`, `joueur`, `hote`. Éviter `lobby`, `session`, `match`, `table`, `room`, `game` ; une même chose ne porte jamais deux noms. Les codes d'erreur sont **en français**, stables, **décrivent la cause** (`SALLE_PLEINE`, `PARTIE_DEJA_COMMENCEE`), jamais l'implémentation.
 
 ## 4. Règles de jeu : ce qui regarde le produit
 
-- Une règle qui bloque un joueur sans qu'il comprenne pourquoi (« action illégale ») est un défaut : le refus dit **quelle règle** (code précis, `MUST_FOLLOW_SUIT`) pour que le front l'explique en une phrase.
+- Une règle qui bloque un joueur sans qu'il comprenne pourquoi (« action illégale ») est un défaut : le refus dit **quelle règle** (code précis, `COULEUR_OBLIGATOIRE`) pour que le front l'explique en une phrase.
 - Aucune règle ne **punit** la déconnexion : délai de grâce, reprise silencieuse, abandon seulement après un temps décidé avec le propriétaire.
 - Les chronomètres sont **facultatifs** par défaut (une soirée entre amis ne se chronomètre pas) ; s'il y en a un, il se voit avant d'expirer.
 - Jamais de classement public ni de comparaison entre joueurs sans décision du propriétaire.

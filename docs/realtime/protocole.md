@@ -5,7 +5,7 @@
 ## Transport
 
 - `wss://soiree-jeux.kantin.eu/ws`, un message = une trame texte JSON, UTF-8, 16 Kio au plus côté client.
-- Poignée de main : l'en-tête `Origin` doit être `https://soiree-jeux.kantin.eu`, sinon refus. Le jeton d'accès n'est pas accepté ici.
+- Poignée de main : l'en-tête `Origin` doit être `https://soiree-jeux.kantin.eu`, sinon refus. L'uuid du joueur (`Authorization: Bearer`) n'est pas accepté ici : seul le ticket l'est.
 - Premier message du client dans les 5 secondes : `hello` avec le ticket (ADR 0007). Sinon fermeture.
 
 ## Enveloppe
@@ -31,7 +31,7 @@
 | S → C | `game.snapshot` | Vue complète de la partie pour CE joueur. |
 | S → C | `game.event` | Un événement de jeu **calculé pour ce destinataire** (public ou privé). |
 | S → C | `ack` | Accuse réception d'une intention (même `id`). |
-| S → C | `error` | Refus d'une intention (même `id`, `code` stable en majuscules : `NOT_YOUR_TURN`, `ILLEGAL_ACTION`, `ROOM_FULL`, `RATE_LIMITED`, `UNSUPPORTED_VERSION`). |
+| S → C | `error` | Refus d'une intention (même `id`, `code` stable en majuscules : `PAS_TON_TOUR`, `ACTION_ILLEGALE`, `SALLE_PLEINE`, `TROP_DE_REQUETES`, `VERSION_NON_SUPPORTEE` ; en français, comme l'API REST, ADR 0002 point 8). |
 | S ↔ C | `ping` / `pong` | Vie de la connexion (toutes les 25 s côté serveur). |
 | S → C | `server.shutdown` | Arrêt annoncé : le client se reconnecte avec attente croissante et un peu d'aléa. |
 

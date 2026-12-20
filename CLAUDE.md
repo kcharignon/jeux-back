@@ -9,7 +9,7 @@ Guide d'architecture de `jeux-back`, le back PHP de **Soirée jeux** : des jeux 
 - **Produit** : plusieurs joueurs se retrouvent dans une salle, choisissent un jeu de société et jouent ensemble en direct, depuis un téléphone ou un ordinateur. Les joueurs sont des proches du propriétaire, **pas des techniciens** : le produit se juge au premier essai d'un proche, seul, sans explication (skill `/jeux-po`).
 - **Deux dépôts distincts**, chacun autonome : `jeux-back` (ici : API JSON + serveur temps réel WebSocket, PHP) et `jeux-front` (SPA Vue 3, dépôt frère `../jeux-front` sur la machine du propriétaire). **Le contrat entre les deux vit ici** (OpenAPI pour le REST, JSON Schema pour le WebSocket) ; le front en fige une copie à un commit précis.
 - **Hébergement** : même hébergeur (DigitalOcean) et même domaine (`kantin.eu`) qu'un autre projet du propriétaire, sans rapport avec celui-ci. Aucun nouveau nom de domaine : `soiree-jeux.kantin.eu` est un sous-domaine. **Tu ne connais pas cet autre projet, tu ne le modifies pas et tu ne lis pas ses dossiers** : ce qu'il faut savoir de lui pour cohabiter est dans [ADR 0009](docs/adr/0009-deploiement-et-hebergement-partage.md) et le skill `/jeux-ops`.
-- **Langue** : le produit est en français, au tutoiement. Le code, les noms de classes et les identifiants sont en anglais ; les ADR, la documentation, les messages de commit et de PR sont en français.
+- **Langue** : le produit est en français, au tutoiement. **Le code est en français sans accent** (classes, méthodes, colonnes, routes, codes d'erreur, commentaires, tests), **sauf les termes techniques** (`Repository`, `Loader`, `Command`, `Handler`, `Query`, `Controller`, `Bus`, `DTO`, `Clock`, `UuidGenerator`, noms de bibliothèques) : ADR 0002 point 8, décision du propriétaire du 2026-12-19. Les ADR, la documentation, les messages de commit et de PR sont en français (avec accents).
 
 ## Source de vérité
 
@@ -30,9 +30,11 @@ Guide d'architecture de `jeux-back`, le back PHP de **Soirée jeux** : des jeux 
 
 PHP pour le back, Vue pour le front, **WebSocket** pour le temps réel, deux dépôts distincts, sous-domaine `soiree-jeux.kantin.eu`, pas de nouveau nom de domaine, même hébergeur que son autre projet. Tout le reste est à décider selon les ADR.
 
+Décidé le 2026-12-19 : **pas de compte**, joueurs et salles **temporaires** (une salle vit moins de 8 h) ; chaque joueur reçoit un **uuid v7** du serveur que le front garde dans le `localStorage` et qui lui fait retrouver sa place (ADR 0007) ; **PostgreSQL**, pas Redis ; vocabulaire **« salle »** ; **code en français sans accent** (ADR 0002 point 8) ; API **BFF** dont le contrat OpenAPI (généré par nelmio, commité dans `docs/api/openapi.json`) est partagé avec le front.
+
 ## Pile technique et environnement (ADR 0010, proposée)
 
-- **Symfony** (dernière mineure stable de la branche 8 à la date d'initialisation, vérifiée à la source, `symfony/*` sur une seule mineure) + PHP stable récent, PostgreSQL, Doctrine, Messenger (deux bus), Security (JWT), Rate Limiter, Lock. Pas de Twig, pas de Mailer, pas de session serveur.
+- **Symfony** (dernière mineure stable de la branche 8 à la date d'initialisation, vérifiée à la source, `symfony/*` sur une seule mineure) + PHP stable récent, PostgreSQL, Doctrine, Messenger (deux bus), Security (authentificateur par uuid `Bearer`, ADR 0007 : pas de JWT, pas de cookie), Rate Limiter, Lock. Pas de Twig, pas de Mailer, pas de session serveur.
 - **Tout tourne dans Docker, rien sur l'hôte** : la machine du propriétaire (Windows + WSL 2 + Docker Desktop) n'a **ni `php`, ni `composer`, ni `python3`**. Passer par `make` (`make help`) ; `make sh` ouvre un shell dans le conteneur.
 - Services de développement : `php` (API), `realtime` (WebSocket, même image, mémoire plafonnée), `database` (PostgreSQL). Le choix commun du serveur HTTP et du runtime WebSocket dépend du spike JB-002.
 - **Ports hauts propres au projet**, jamais 80, 443, 8080, 8443 (déjà pris sur la machine) ; ne jamais arrêter un conteneur qui n'est pas de ce projet.
@@ -40,7 +42,7 @@ PHP pour le back, Vue pour le front, **WebSocket** pour le temps réel, deux dé
 
 ## Architecture (hexagonale, DDD, CQRS)
 
-Le code est organisé en **contextes métier** sous `src/`. Contextes proposés (ADR 0002) : `Identity` (joueurs, sessions), `Lobby` (salles, invitations, présence), `Game` (parties, moteur de règles, un module par jeu), `Shared` (briques transverses : bus, modèle de base, horloge, générateur d'identifiants, aléa). Chaque contexte a trois couches :
+Le code est organisé en **contextes métier** sous `src/`. Contextes (ADR 0002) : `Identite` (joueurs temporaires, uuid), `Salle` (salles, codes d'invitation, présence), `Jeu` (parties, moteur de règles, un module par jeu), `Shared` (briques transverses : bus, modèle de base, horloge, générateur d'identifiants, aléa). Chaque contexte a trois couches :
 
 ```
 src/{Context}/
@@ -74,16 +76,16 @@ src/{Context}/
 
 ### Modèle de domaine
 
-- Classes `final`, propriétés `private`, jamais d'ORM dedans. `create(...)` pour une nouvelle instance (règles de création), `load(array)` réservé à l'infrastructure et aux builders de test, mutations par méthodes métier.
+- Classes `final`, propriétés `private`, jamais d'ORM dedans. `creer(...)` pour une nouvelle instance (règles de création), `charger(array)` réservé à l'infrastructure et aux builders de test, mutations par méthodes métier.
 - Identifiants et dates **injectés** (`UuidGenerator`, `Clock`) ; l'**aléa aussi** (`RandomSource`) : jamais `new \DateTimeImmutable()`, `Uuid::v4()`, `random_int()` ou `shuffle()` dans le Domain. C'est ce qui rend une partie rejouable et testable.
 - Un agrégat référence les autres **par identifiant**, jamais par l'objet. Un modèle est une copie : un cas d'usage charge un agrégat une seule fois et le passe.
-- Une exception par agrégat (`{Aggregate}Exception extends DomainException`) avec des méthodes statiques nommées par cas (`notFound()`, `notYourTurn()`), pas de `new XException("...")` dispersé.
+- Une exception par agrégat (`{Agregat}Exception extends DomainException`) avec des méthodes statiques nommées par cas (`introuvable()`, `pleine()`, `pseudoDejaPris()`), pas de `new XException("...")` dispersé.
 
 ## API JSON (`/api/v1`)
 
 - Controllers dans `Infrastructure/Http/Api/{UseCase}/`, suffixe `ApiController`, un controller = une route = une action, `#[Route]` sur `__invoke()`. Documentation OpenAPI (`#[OA\…]`) obligatoire ; le contrat complet est commité (`docs/api/openapi.json`, `make openapi`, `make openapi-check` en CI).
-- Lecture : le DTO de la query ; liste = `{member, totalItems}`. Écriture : `204`, ou `201` + `Location`. Erreurs : `{error:{message}}` où le message est **un code stable en majuscules** (`ROOM_FULL`, `NOT_YOUR_TURN`) que le front traduit : on reformule le texte côté front, jamais le code. `404` introuvable, `409` conflit d'état, `422` règle non respectée, `403` réservé à l'autorisation, `429` plafond de débit (avec `Retry-After`).
-- Stateless. L'utilisateur vient du jeton (`#[CurrentUser]`), **jamais du corps**. Un niveau d'accès par route (voter propriétaire) : « connecté » n'est pas une autorisation. Entrées validées (`#[MapRequestPayload]`, `Assert\…`, `422`) ; nombres bornés dans le corps ET dans le modèle de domaine.
+- Lecture : le DTO de la query ; liste = `{member, totalItems}`. Écriture : `204`, ou `201` + `Location`. Erreurs : `{error:{message}}` où le message est **un code stable en majuscules** **en français** (`SALLE_PLEINE`, `PAS_TON_TOUR`) que le front traduit : on reformule le texte côté front, jamais le code. `404` introuvable, `409` conflit d'état, `422` règle non respectée, `403` réservé à l'autorisation, `429` plafond de débit (avec `Retry-After`).
+- Stateless, **BFF** : une écriture peut rendre la ressource obtenue pour épargner un appel au front (ADR 0006). Le joueur vient de l'uuid v7 de `Authorization: Bearer` (`#[CurrentUser]`, ADR 0007), **jamais du corps** ; cet uuid est un secret : jamais dans une réponse destinée à un autre joueur, une adresse, un journal. Un niveau d'accès par route (voter propriétaire) : « connecté » n'est pas une autorisation. Entrées validées (`#[MapRequestPayload]`, `Assert\…`, `422`) ; nombres bornés dans le corps ET dans le modèle de domaine.
 
 ## Temps réel
 

@@ -32,7 +32,7 @@ Décisions : ADR 0003 (processus, serveur autoritaire), 0005 (protocole), 0007 (
 ## 4. Sécurité (à vérifier à chaque ticket)
 
 - `Origin` vérifié à la poignée de main (un seul hôte autorisé). Sans cela, n'importe quel site peut ouvrir une connexion au nom d'un joueur connecté.
-- Ticket à usage unique, 30 s, dans le **premier message** (jamais dans l'adresse), `hello` attendu dans les 5 s ; le jeton d'accès de l'API n'est pas accepté ici.
+- Ticket à usage unique, 30 s, dans le **premier message** (jamais dans l'adresse), `hello` attendu dans les 5 s ; l'uuid du joueur (secret de l'API) n'est jamais accepté ici ni mis dans l'adresse.
 - Plafonds : taille d'un message (16 Kio), débit par connexion (seau à jetons), connexions par joueur, joueurs et spectateurs par salle, salles par joueur. Dépassement = message `error` puis fermeture pour les abus répétés.
 - Les textes envoyés par un joueur (pseudo, nom de salle) sont des **données** : jamais interprétés, jamais journalisés en clair, affichés par le front comme du texte.
 - **Journal** : type du message, taille, code d'erreur, identifiant de connexion. **Jamais** le contenu (il peut contenir une main), le ticket, une adresse complète.

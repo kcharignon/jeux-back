@@ -24,7 +24,7 @@ PHP pour le back, Vue pour le front, WebSocket, deux dépôts, `soiree-jeux.kant
 
 1. **JB-001 (cadrage)** : en séance, avec lui. Valider les ADR un par un, trancher Q1, Q7, Q11, demander la règle de fusion (Q12). Pas de code avant.
 2. **JB-002 (spike WebSocket)** et **JB-003 (squelette)** : indépendants, mais JB-002 donne les chiffres de mémoire dont dépend l'hébergement.
-3. Puis `Shared` (JB-004), `Identity` (JB-005), `Lobby` (JB-006), serveur temps réel (JB-007), premier jeu traceur (JB-008), reprise (JB-009).
+3. Puis `Shared` (JB-004), `Identite` (JB-005), `Salle` (JB-006), serveur temps réel (JB-007), premier jeu traceur (JB-008), reprise (JB-009).
 4. Le déploiement (JB-010) peut commencer dès que le squelette existe : plus tôt on déploie un « bonjour » de bout en bout, moins on découvre d'ennuis d'hébergement à la fin.
 
 Un ticket = une branche = une PR. À chaque fin de ticket : cocher la feuille de route dans la même PR.

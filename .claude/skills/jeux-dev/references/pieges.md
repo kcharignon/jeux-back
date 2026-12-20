@@ -24,7 +24,7 @@ Retours d'expérience d'un projet comparable du propriétaire, écrits ici pour 
 - Le premier plafond qui s'applique est celui de la **route la moins chère à attaquer** (public, sans jeton) : avant toute vérification coûteuse.
 
 ## Jetons et mots de passe
-- Jeton opaque = 32 octets aléatoires, base64url, stocké **haché** (SHA-256), comparé en temps constant, jamais journalisé. Rejouer un jeton consommé révoque la session.
+- Jeton opaque (ticket WebSocket) = 32 octets aléatoires, base64url, stocké **haché** (SHA-256), comparé en temps constant, jamais journalisé. L'uuid v7 du joueur (ADR 0007) est un secret aussi : jamais dans une réponse destinée à un autre joueur, une adresse, un journal ni un message d'erreur ; uuid inconnu et uuid expiré donnent le même `401 NON_AUTHENTIFIE`.
 - Une route publique répond **la même chose** que l'objet existe ou non (pas d'énumération), et égalise autant que possible le temps de réponse.
 
 ## Tests
