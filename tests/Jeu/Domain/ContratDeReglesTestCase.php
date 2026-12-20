@@ -89,9 +89,11 @@ abstract class ContratDeReglesTestCase extends TestCase
         $regles = $this->regles();
         $joueurs = $this->joueurs($regles->joueursMin());
         $partie = Partie::creer(PartieId::depuis(ControlledUuidGenerator::identifiant(53)), $regles, $joueurs, self::GRAINE, $this->debut());
-        $verifier = function (Partie $partie) use ($regles, $joueurs): void {
+        $vuUnSecret = false;
+        $verifier = function (Partie $partie) use ($regles, $joueurs, &$vuUnSecret): void {
+            // Un jeu n'a pas de secret a chaque instant (le mot est public a la revelation) : on exige seulement d'en croiser un.
             $secrets = $this->secretsParJoueur($partie->etat());
-            self::assertNotEmpty($secrets, 'Le scenario doit porter au moins un secret, sinon le test ne prouve rien.');
+            $vuUnSecret = $vuUnSecret || [] !== $secrets;
             foreach ([...$joueurs, 'SPECTATEUR'] as $spectateur) {
                 $vue = json_encode($partie->vuePour($regles, $spectateur), \JSON_THROW_ON_ERROR);
                 foreach ($secrets as $proprietaire => $mots) {
@@ -129,6 +131,7 @@ abstract class ContratDeReglesTestCase extends TestCase
             $verifier($partie);
         }
         self::assertGreaterThan(0, $partie->seq(), 'Le scenario doit jouer au moins une action.');
+        self::assertTrue($vuUnSecret, 'Le scenario doit croiser au moins un secret, sinon le test ne prouve rien.');
     }
 
     final public function testUneActionRejoueeSansEffetDePlus(): void

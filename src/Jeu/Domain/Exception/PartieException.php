@@ -31,6 +31,12 @@ final class PartieException extends ExceptionMetier
         return new self('ACTION_ILLEGALE');
     }
 
+    /** Le dessinateur (ou qui n'est plus dans la partie) ne propose pas de mot. */
+    public static function pasDevineur(): self
+    {
+        return new self('PAS_DEVINEUR');
+    }
+
     public static function terminee(): self
     {
         return new self('PARTIE_TERMINEE');

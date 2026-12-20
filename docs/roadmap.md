@@ -40,7 +40,7 @@ Règles : [`docs/jeux/dessine-des-mots.md`](jeux/dessine-des-mots.md). Décision
 | JB-007.3 | Serveur temps réel (`app:realtime:run`), reprise, présence | JB-007.2 | fait (2026-12-20) |
 | JB-015 | Dictionnaire pondéré : chargement, poids en base, tirage de 3 mots, `app:mots:verifier` (lancée par `make quality`, donc par la CI) et `app:mots:exporter` | JB-014 | fait |
 | JB-008 | Socle `Jeu` (ligne plus haut) : JB-008.1 et JB-008.2 faits | JB-007.3 | fait |
-| JB-016 | Règles pures de « Dessine des mots » : phases, barème, devinettes, validation du dessin, vues privées | JB-008, JB-015 | à faire |
+| JB-016 | Règles pures de « Dessine des mots » : phases, barème, devinettes, validation du dessin, vues privées. Le choix volontaire d'un mot est annoncé par l'événement privé `mot.choisi {mot, automatique}` ; **compter ce choix** (`ChoisirMotCommand`, jamais pour `automatique: true`) est fait avec JB-017, qui sait réagir aux événements d'une action | JB-008, JB-015 | fait |
 | JB-017 | « Dessine des mots » en direct : messages `game.*`, minuteries serveur, relais du dessin, reprise, essai à deux clients | JB-016 | à faire |
 
 ## Hors périmètre (noté, non traité)
