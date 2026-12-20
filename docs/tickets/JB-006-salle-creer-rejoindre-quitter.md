@@ -31,6 +31,20 @@ Un proche reçoit un lien `…/salle/K7M2QX`, l'ouvre, tape son pseudo : il est 
 - Une salle de plus de 8 h n'existe plus pour personne, et `GET /moi` ne la montre plus.
 - `make quality` et `make test` verts, `make openapi-check` vert sans écart.
 
+## Réalisé (2026-12-20)
+
+Fait comme décrit ; les points qui ne se déduisent pas du code :
+
+- **Contrat** : `make openapi-check` est **complet** (`OPENAPI_MODE ?= --complet` dans le Makefile) : les 7 opérations sont codées et identiques. Seul écart avec le brouillon : `PseudoFacultatifCorps.pseudo` est `nullable: true, default: null` (nelmio l'émet pour un champ facultatif ; `{}` et `{"pseudo": null}` valent « pas de pseudo »). Le front re-copie le contrat.
+- **Concurrence** : `trouverParCode` et `trouverCourante` font `SELECT … FOR UPDATE` sur la ligne de la salle, dans la transaction du bus : deux arrivées pour la dernière place se suivent, la seconde voit la salle pleine. La base garde le filet (un joueur dans une seule salle = clé de `membre_salle`, un pseudo par salle, un seul hôte par salle). **Pas encore de test à deux processus** (DAMA tient une seule connexion) : à faire avec les tests de processus longs (JB-007/JB-012). Deux joueurs qui échangent de salle au même instant peuvent s'interbloquer : PostgreSQL en annule un (500, le front réessaie) ; improbable à 8 amis, noté.
+- **Un joueur dans une seule salle** : le service de domaine `QuitterLaSalleCourante` quitte l'ancienne AVANT d'enregistrer la nouvelle, mais APRÈS que le domaine a accepté (salle pleine, pseudo pris : rien ne bouge, testé). L'ancienne salle expirée non purgée se quitte aussi (`trouverCourante` ne filtre pas l'expiration).
+- **Prolongation du joueur** : port `ProlongationJoueur` adapté par `ProlongationJoueurAcl` vers `ProlongerJoueurJusquaCommand`. Le `dispatch` imbriqué dans le bus transactionnel fonctionne (une seule transaction, test de bout en bout : un joueur dans une salle de 23 h 59 reste connu jusqu'à elle).
+- **Code de salle** : tiré par `RandomSource` (31 caractères, 6 positions), réessai jusqu'à 10 fois si une ligne (même expirée) a ce code ; un code mal formé est traité comme inconnu partout (404 en lecture, `204` en quittant). La lecture passe le code brut au Loader, qui le normalise (le `QueryHandler` n'importe pas de modèle de domaine).
+- **Plafonds** : `creation_salle` 10 par 10 minutes par joueur ; `code_inconnu` 30 par 10 minutes par adresse, compté par `RejoindreSalleApiController` **seulement sur `SALLE_INTROUVABLE`** (un retour sur sa propre salle ne compte jamais) ; la lecture de salle suit le plafond commun de 60 par minute et par joueur.
+- **Anti-corruption** : `Identite/Infrastructure/Acl/SalleCouranteAcl` (port de lecture d'`Identite`) et `Salle/Infrastructure/Acl/ProlongationJoueurAcl` ; Deptrac autorise une classe d'`Infrastructure/Acl` à implémenter un `Loader` de son contexte. Les VO `JoueurId` et `Pseudo` de `Salle` sont des copies (un contexte n'en importe pas un autre).
+- **Purge** : `app:purger-expires` appelle chaque `PurgeurExpires` (tag `app.purgeur`) : `SallesExpireesPurgeur`, `JoueursExpiresPurgeur`. Les lectures ne dépendent pas d'elle ; sa planification est JB-012 (pense aussi à `cache:pool:prune` pour les compteurs de débit).
+- Le seuil de couverture passe à 99,81 %.
+
 ## Hors périmètre
 
 Choix du jeu, démarrage de partie, présence en direct, joueurs fantômes (Q17), exclusion par l'hôte, changement de pseudo en place.

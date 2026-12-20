@@ -7,7 +7,7 @@ namespace App\Tests\Identite\Infrastructure\Http\Security;
 use App\Identite\Application\Command\ProlongerJoueur\ProlongerJoueurCommand;
 use App\Identite\Application\Query\AuthentifierJoueur\AuthentifierJoueurQuery;
 use App\Identite\Application\Query\AuthentifierJoueur\JoueurAuthentifieDTO;
-use App\Identite\Infrastructure\Http\Security\JoueurAuthentifie;
+use App\Shared\Infrastructure\Http\JoueurAuthentifie;
 use App\Identite\Infrastructure\Http\Security\UuidAuthenticator;
 use App\Tests\Helper\Bus\SpyCommandBus;
 use App\Tests\Helper\Bus\StubQueryBus;

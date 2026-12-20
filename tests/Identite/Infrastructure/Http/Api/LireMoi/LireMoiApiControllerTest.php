@@ -9,7 +9,7 @@ use App\Identite\Application\Query\LireMoi\LireMoiQuery;
 use App\Identite\Application\Query\LireMoi\MoiDTO;
 use App\Identite\Application\Query\LireMoi\SalleCouranteDTO;
 use App\Identite\Infrastructure\Http\Api\LireMoi\LireMoiApiController;
-use App\Identite\Infrastructure\Http\Security\JoueurAuthentifie;
+use App\Shared\Infrastructure\Http\JoueurAuthentifie;
 use App\Tests\Helper\Bus\StubQueryBus;
 use App\Tests\Helper\Uuid\ControlledUuidGenerator;
 use PHPUnit\Framework\TestCase;

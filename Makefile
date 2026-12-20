@@ -28,8 +28,9 @@ build: ## Construit l'image de developpement
 install: build ## Premiere installation : image, dependances PHP (puis `make start`)
 	$(COMPOSE) run --rm --no-deps php composer install --no-interaction --prefer-dist
 
-start: ## Demarre l'API et la base (ports hauts, voir README)
+start: ## Demarre l'API et la base, et met la base a jour (ports hauts, voir README)
 	$(COMPOSE) up -d --wait
+	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
 
 stop: ## Arrete les conteneurs du projet, faux serveur compris (la base est conservee)
 	$(COMPOSE) --profile '*' down
@@ -90,9 +91,9 @@ audit: start ## Vulnerabilites connues des dependances
 
 # --------------------------------------------------------------------- contrat de l'API
 
-# Vide tant que des routes du contrat ne sont pas codees (elles sont annoncees, pas refusees) ;
-# `--complet` quand toutes le sont (fin de JB-006) : plus rien ne doit manquer.
-OPENAPI_MODE ?=
+# `--complet` : toutes les routes du contrat sont codees (depuis JB-006), plus rien ne doit manquer. Une route ajoutee au
+# contrat avant son code se verifie en posant `OPENAPI_MODE=` (vide : elle est annoncee, pas refusee).
+OPENAPI_MODE ?= --complet
 
 openapi: start ## Genere le contrat depuis le code (var/openapi.json), sans toucher a docs/api/openapi.json
 	$(COMPOSE) exec -T php php bin/console nelmio:apidoc:dump --format=json > var/openapi.json

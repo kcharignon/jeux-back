@@ -9,6 +9,7 @@ use App\Identite\Application\Query\AuthentifierJoueur\AuthentifierJoueurQuery;
 use App\Identite\Application\Query\AuthentifierJoueur\JoueurAuthentifieDTO;
 use App\Shared\Application\Bus\CommandBusInterface;
 use App\Shared\Application\Bus\QueryBusInterface;
+use App\Shared\Infrastructure\Http\JoueurAuthentifie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

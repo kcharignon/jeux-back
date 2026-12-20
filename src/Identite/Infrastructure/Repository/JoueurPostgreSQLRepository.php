@@ -7,6 +7,7 @@ namespace App\Identite\Infrastructure\Repository;
 use App\Identite\Domain\Interface\JoueurRepository;
 use App\Identite\Domain\Model\Joueur;
 use App\Identite\Domain\Model\JoueurId;
+use App\Shared\Infrastructure\Persistance\Colonne;
 use App\Shared\Infrastructure\Persistance\InstantSql;
 use Doctrine\DBAL\Connection;
 
@@ -27,10 +28,10 @@ final readonly class JoueurPostgreSQLRepository implements JoueurRepository
         }
 
         return Joueur::charger([
-            'id' => self::texte($ligne['id']),
-            'pseudo' => self::texte($ligne['pseudo']),
-            'creeLe' => InstantSql::depuisSql(self::texte($ligne['cree_le'])),
-            'expireLe' => InstantSql::depuisSql(self::texte($ligne['expire_le'])),
+            'id' => Colonne::texte($ligne['id']),
+            'pseudo' => Colonne::texte($ligne['pseudo']),
+            'creeLe' => InstantSql::depuisSql(Colonne::texte($ligne['cree_le'])),
+            'expireLe' => InstantSql::depuisSql(Colonne::texte($ligne['expire_le'])),
         ]);
     }
 
@@ -46,14 +47,5 @@ final readonly class JoueurPostgreSQLRepository implements JoueurRepository
                 'expire_le' => InstantSql::versSql($joueur->expireLe()),
             ],
         );
-    }
-
-    private static function texte(mixed $valeur): string
-    {
-        if (!is_string($valeur)) {
-            throw new \UnexpectedValueException('Colonne de texte attendue.');
-        }
-
-        return $valeur;
     }
 }

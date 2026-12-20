@@ -72,7 +72,7 @@ final class EcouteurLimiteDebitTest extends TestCase
             new InMemoryStorage(),
         );
 
-        return new EcouteurLimiteDebit($fabrique('creation_joueur'), $fabrique('api_authentifie'), new TokenStorage(), new FrozenClock());
+        return new EcouteurLimiteDebit($fabrique('creation_joueur'), $fabrique('api_authentifie'), $fabrique('creation_salle'), new TokenStorage(), new FrozenClock());
     }
 
     /** @param array<string, string> $attributs */

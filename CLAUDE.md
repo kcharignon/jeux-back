@@ -2,7 +2,7 @@
 
 Guide d'architecture de `jeux-back`, le back PHP de **Soirée jeux** : des jeux de société en ligne, en temps réel, entre proches, servis sur `https://soiree-jeux.kantin.eu`.
 
-**État (2026-12-20) : squelette (JB-003), socle `Shared` (JB-004) et contexte `Identite` (JB-005 : joueur par pseudo, uuid v7, authentification `Bearer`, limiteurs de débit) posés.** Symfony, Docker, `make`, garde-fous qualité, CI, bus, erreurs JSON, `GET /api/v1/health`, contrat vérifié (`make openapi-check`) et faux serveur (`make mock`) existent ; le contrat de l'API est dans `docs/api/openapi.json`. Prochain ticket : JB-006 (salles). Démarrage : `README.md`, skill `/jeux-demarrage`.
+**État (2026-12-20) : squelette (JB-003), socle `Shared` (JB-004) contextes `Identite` (JB-005 : joueur par pseudo, uuid v7, authentification `Bearer`, limiteurs de débit) et `Salle` (JB-006 : créer, rejoindre, quitter, lire une salle, purge) posés ; les 7 routes du contrat existent.** Symfony, Docker, `make`, garde-fous qualité, CI, bus, erreurs JSON, `GET /api/v1/health`, contrat vérifié (`make openapi-check`) et faux serveur (`make mock`) existent ; le contrat de l'API est dans `docs/api/openapi.json`. Prochain ticket : JB-007 (serveur temps réel). Démarrage : `README.md`, skill `/jeux-demarrage`.
 
 ## Le projet en bref
 

@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Salle\Application\Query\LireSalle;
+
+/** Schema `Salle` du contrat. Aucun identifiant de joueur, ni de salle : le code suffit. */
+final readonly class SalleDTO
+{
+    /** @param list<JoueurDansSalleDTO> $joueurs dans l'ordre d'arrivee */
+    public function __construct(public string $code, public int $capacite, public string $expireLe, public array $joueurs)
+    {
+    }
+
+    public function demandeurEstMembre(): bool
+    {
+        foreach ($this->joueurs as $joueur) {
+            if ($joueur->estMoi) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

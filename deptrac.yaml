@@ -152,7 +152,8 @@ deptrac:
     # un repository, un loader ni un modele de domaine.
     InfrastructureHttpRealtime: [Application, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
     # L'anti-corruption est le seul point ou un contexte parle a un autre (cas d'usage publies).
-    InfrastructureAcl: [Application, Domaine, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
+    # Il implemente aussi le port de lecture du contexte (un `Loader` de son Application) en posant la requete publiee de l'autre.
+    InfrastructureAcl: [Application, ApplicationLoader, Domaine, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
     Infrastructure: [Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, Domaine, DomaineModele, DomaineRepository, SharedDomaine, SharedApplication, SharedInfrastructure, Bibliotheques]
 
     Noyau: [Bibliotheques]

@@ -2,7 +2,7 @@
 
 Back PHP de **Soirée jeux** (`https://soiree-jeux.kantin.eu`) : API JSON et serveur temps réel WebSocket pour jouer à des jeux de société en ligne entre proches. Le front est dans le dépôt frère `jeux-front`.
 
-**État : squelette (JB-003), socle `Shared` (JB-004) et joueurs par uuid (JB-005 : `POST /api/v1/joueurs`, `GET /api/v1/moi`) posés ; les salles arrivent avec JB-006.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
+**État : squelette (JB-003), socle `Shared` (JB-004), joueurs par uuid (JB-005) et salles (JB-006) posés : les 7 routes du contrat existent (`make openapi-check` est complet), le front peut être testé contre le vrai back sur `http://localhost:18080`.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Démarrer en cinq commandes
 
@@ -10,7 +10,7 @@ Prérequis de la machine : **Docker (avec `docker compose`) et `make`**, rien d'
 
 ```bash
 make install        # construit l'image et installe les dépendances PHP
-make start          # démarre l'API et la base de données
+make start          # démarre l'API et la base de données (et crée les tables au besoin)
 make test           # tests (crée la base de test jetable)
 make quality        # analyse statique, règles d'architecture, configuration
 make help           # toutes les commandes
@@ -62,4 +62,4 @@ Exemple : `API_PORT=18090 make start`.
 ## Reprendre le travail
 
 1. Lire `CLAUDE.md` puis `docs/roadmap.md`.
-2. Ticket suivant : `docs/tickets/` (JB-006 : créer, rejoindre et quitter une salle).
+2. Ticket suivant : `docs/tickets/` (JB-007 : serveur temps réel).

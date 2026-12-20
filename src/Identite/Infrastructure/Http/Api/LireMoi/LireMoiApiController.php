@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Identite\Infrastructure\Http\Api\LireMoi;
 
 use App\Identite\Application\Query\LireMoi\LireMoiQuery;
-use App\Identite\Infrastructure\Http\Security\JoueurAuthentifie;
+use App\Shared\Infrastructure\Http\JoueurAuthentifie;
 use App\Shared\Application\Bus\QueryBusInterface;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;

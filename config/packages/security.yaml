@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../schema.json
 # API sans etat (ADR 0006, 0007) : pas de session, pas de cookie, pas de mot de passe. `Authorization: Bearer <uuid v7>`.
-# `health` et `POST /joueurs` sont publics ; tout le reste de `/api/v1` exige un joueur (401 NON_AUTHENTIFIE sinon,
-# y compris pour une route qui n'existe pas : on ne revele rien a qui n'a pas d'identifiant).
+# `health` et `POST /joueurs` sont publics ; tout le reste de `/api/v1` exige un joueur (401 NON_AUTHENTIFIE sinon). Le routeur
+# repond avant la securite : une route ou une methode inconnue donne 404 ou 405, avec ou sans identifiant.
 security:
     firewalls:
         public:

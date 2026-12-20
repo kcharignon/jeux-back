@@ -574,7 +574,9 @@
                         "type": "string",
                         "maxLength": 20,
                         "minLength": 2,
-                        "example": "Lea2"
+                        "example": "Lea2",
+                        "nullable": true,
+                        "default": null
                     }
                 },
                 "type": "object"

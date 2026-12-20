@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Salle\Domain\Model;
+
+use App\Salle\Domain\Exception\SalleException;
+
+/**
+ * Une salle temporaire (ADR 0007 points 3 et 4) : un code, au plus 8 joueurs, 8 h de vie, un hote. Les membres sont
+ * gardes dans l'ordre d'arrivee ; quand l'hote part, le plus ancien des autres le devient ; la salle vide n'existe plus.
+ * Un joueur n'est que dans UNE salle : c'est une regle de la base (`membre_salle.joueur_id` est la cle), et le service
+ * `QuitterLaSalleCourante` la respecte avant d'entrer dans une autre.
+ */
+final class Salle
+{
+    public const CAPACITE = 8;
+    private const DUREE_DE_VIE = '+8 hours';
+
+    /** @param list<Membre> $membres dans l'ordre d'arrivee */
+    private function __construct(
+        private readonly SalleId $id,
+        private readonly CodeSalle $code,
+        private readonly \DateTimeImmutable $creeLe,
+        private readonly \DateTimeImmutable $expireLe,
+        private readonly int $capacite,
+        private array $membres,
+    ) {
+    }
+
+    /** Le createur est l'hote ; la salle expire 8 h apres sa creation, quoi qu'il arrive ensuite. */
+    public static function creer(SalleId $id, CodeSalle $code, JoueurId $hote, Pseudo $pseudo, \DateTimeImmutable $maintenant): self
+    {
+        return new self($id, $code, $maintenant, $maintenant->modify(self::DUREE_DE_VIE), self::CAPACITE, [new Membre($hote, $pseudo, $maintenant, true)]);
+    }
+
+    /**
+     * Reserve a l'infrastructure et aux builders de test.
+     *
+     * @param array{id: string, code: string, creeLe: \DateTimeImmutable, expireLe: \DateTimeImmutable, capacite: int, membres: list<array{joueurId: string, pseudo: string, rejointLe: \DateTimeImmutable, estHote: bool}>} $donnees
+     */
+    public static function charger(array $donnees): self
+    {
+        return new self(
+            SalleId::depuis($donnees['id']),
+            CodeSalle::depuis($donnees['code']),
+            $donnees['creeLe'],
+            $donnees['expireLe'],
+            $donnees['capacite'],
+            array_map(
+                static fn (array $membre): Membre => new Membre(JoueurId::depuis($membre['joueurId']), Pseudo::depuis($membre['pseudo']), $membre['rejointLe'], $membre['estHote']),
+                $donnees['membres'],
+            ),
+        );
+    }
+
+    /**
+     * Idempotent : un joueur deja membre (rafraichissement, retour apres coupure) ne change rien, et garde son pseudo d'origine.
+     *
+     * @throws SalleException `SALLE_PLEINE`, ou `PSEUDO_DEJA_PRIS` (la salle est alors inchangee)
+     */
+    public function rejoindre(JoueurId $joueur, Pseudo $pseudo, \DateTimeImmutable $maintenant): void
+    {
+        if ($this->aMembre($joueur)) {
+            return;
+        }
+        if (count($this->membres) >= $this->capacite) {
+            throw SalleException::pleine();
+        }
+        foreach ($this->membres as $membre) {
+            if ($membre->pseudo()->cle() === $pseudo->cle()) {
+                throw SalleException::pseudoDejaPris();
+            }
+        }
+        $this->membres[] = new Membre($joueur, $pseudo, $maintenant, false);
+    }
+
+    /** Sans reproche : qui n'est pas membre ne change rien. Si l'hote part, le membre arrive le plus tot le devient. */
+    public function quitter(JoueurId $joueur): void
+    {
+        $partant = $this->membre($joueur);
+        if (null === $partant) {
+            return;
+        }
+        $this->membres = array_values(array_filter($this->membres, static fn (Membre $membre): bool => !$membre->joueurId()->estLe($joueur)));
+        if ($partant->estHote() && [] !== $this->membres) {
+            $this->membres[0] = $this->membres[0]->devenirHote();
+        }
+    }
+
+    public function aMembre(JoueurId $joueur): bool
+    {
+        return null !== $this->membre($joueur);
+    }
+
+    public function estVide(): bool
+    {
+        return [] === $this->membres;
+    }
+
+    public function estExpiree(\DateTimeImmutable $maintenant): bool
+    {
+        return $this->expireLe <= $maintenant;
+    }
+
+    public function id(): SalleId
+    {
+        return $this->id;
+    }
+
+    public function code(): CodeSalle
+    {
+        return $this->code;
+    }
+
+    public function creeLe(): \DateTimeImmutable
+    {
+        return $this->creeLe;
+    }
+
+    public function expireLe(): \DateTimeImmutable
+    {
+        return $this->expireLe;
+    }
+
+    public function capacite(): int
+    {
+        return $this->capacite;
+    }
+
+    /** @return list<Membre> dans l'ordre d'arrivee */
+    public function membres(): array
+    {
+        return $this->membres;
+    }
+
+    private function membre(JoueurId $joueur): ?Membre
+    {
+        foreach ($this->membres as $membre) {
+            if ($membre->joueurId()->estLe($joueur)) {
+                return $membre;
+            }
+        }
+
+        return null;
+    }
+}

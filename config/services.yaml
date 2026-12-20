@@ -10,6 +10,11 @@ services:
         autowire: true
         autoconfigure: true
 
+    # Chaque contexte qui sait purger ce qui a expire est appele par `app:purger-expires`.
+    _instanceof:
+        App\Shared\Application\Purge\PurgeurExpires:
+            tags: ['app.purgeur']
+
     App\:
         resource: '../src/'
         exclude:

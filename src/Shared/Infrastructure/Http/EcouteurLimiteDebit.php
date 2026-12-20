@@ -31,11 +31,12 @@ final readonly class EcouteurLimiteDebit
     public function __construct(
         #[Autowire(service: 'limiter.creation_joueur')] RateLimiterFactoryInterface $creationJoueur,
         #[Autowire(service: 'limiter.api_authentifie')] RateLimiterFactoryInterface $apiAuthentifie,
+        #[Autowire(service: 'limiter.creation_salle')] RateLimiterFactoryInterface $creationSalle,
         private TokenStorageInterface $jetons,
         private Clock $horloge,
     ) {
-        // Un limiteur de plus (JB-006) : un parametre ici et une entree dans config/packages/rate_limiter.yaml.
-        $this->limiteurs = ['creation_joueur' => $creationJoueur, 'api_authentifie' => $apiAuthentifie];
+        // Un limiteur de plus : un parametre ici et une entree dans config/packages/rate_limiter.yaml.
+        $this->limiteurs = ['creation_joueur' => $creationJoueur, 'api_authentifie' => $apiAuthentifie, 'creation_salle' => $creationSalle];
     }
 
     public function __invoke(RequestEvent $evenement): void

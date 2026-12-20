@@ -8,6 +8,18 @@ rate_limiter:
         limit: 30
         interval: '1 minute'
         cache_pool: cache.rate_limiter
+    # Creer des salles en rafale n'a aucun usage legitime : 10 par 10 minutes par joueur.
+    creation_salle:
+        policy: sliding_window
+        limit: 10
+        interval: '10 minutes'
+        cache_pool: cache.rate_limiter
+    # Deviner des codes : 30 essais RATES par 10 minutes par adresse (compte par RejoindreSalleApiController, seulement sur code inconnu).
+    code_inconnu:
+        policy: sliding_window
+        limit: 30
+        interval: '10 minutes'
+        cache_pool: cache.rate_limiter
     # Toute route authentifiee sans plafond propre : 60 par minute par joueur.
     api_authentifie:
         policy: sliding_window
