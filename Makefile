@@ -15,7 +15,7 @@ PHP     := $(EXEC) php
 CONSOLE := $(PHP) php bin/console
 
 .PHONY: help build install start stop restart sh logs ps test test-fast test-couverture couverture-cliquet \
-        quality phpstan deptrac lint audit migrate db-test-prepare openapi openapi-check mock
+        quality phpstan deptrac lint audit migrate db-test-prepare openapi openapi-check mots-verifier mock
 
 help: ## Liste les commandes
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -88,7 +88,7 @@ deptrac: start ## Regles d'architecture (couches, contextes, interdits)
 	$(PHP) vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress --fail-on-uncovered
 	$(PHP) vendor/bin/deptrac analyse --config-file=deptrac-contextes.yaml --no-progress
 
-quality: lint phpstan deptrac openapi-check ## Tout le controle qualite (analyse statique, architecture, configuration, contrat)
+quality: lint phpstan deptrac openapi-check mots-verifier ## Tout le controle qualite (analyse statique, architecture, configuration, contrat)
 
 audit: start ## Vulnerabilites connues des dependances
 	$(PHP) composer audit
@@ -104,6 +104,9 @@ openapi: start ## Genere le contrat depuis le code (var/openapi.json), sans touc
 
 openapi-check: openapi ## Le contrat genere par le code est identique a docs/api/openapi.json (celui du front)
 	$(PHP) php bin/contrat-verifier var/openapi.json docs/api/openapi.json $(OPENAPI_MODE)
+
+mots-verifier: start ## Le fichier de mots de « Dessine des mots » est conforme (20 000 mots, alphabet, doublons, poids)
+	$(CONSOLE) app:mots:verifier
 
 mock: ## Faux serveur d'apres le contrat sur http://localhost:18082, sans le back (`make stop` l'arrete)
 	$(COMPOSE) --profile mock up -d --wait mock
