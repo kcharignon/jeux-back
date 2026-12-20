@@ -28,5 +28,23 @@ services:
     ports:
       - "${DATABASE_PORT:-15432}:5432"
 
+  # Faux serveur : repond d'apres le CONTRAT (docs/api/openapi.json), sans base ni code metier. Sert a developper le
+  # front avant le back, ou sans le back : `make mock`. Reponses figees (les exemples du contrat), pas de memoire.
+  mock:
+    # 5.14.3 : les 5.15.x plantent au demarrage (cluster.isPrimary), verifie le 2026-12-20.
+    image: stoplight/prism:5.14.3
+    profiles: ["mock"]
+    command: ["mock", "--host", "0.0.0.0", "--port", "4010", "/contrat/openapi.json"]
+    volumes:
+      - ./docs/api:/contrat:ro
+    ports:
+      - "${MOCK_PORT:-18082}:4010"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/api/v1/health').then((r) => process.exit(r.status === 204 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
 volumes:
   composer-cache:

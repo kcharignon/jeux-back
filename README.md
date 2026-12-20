@@ -2,7 +2,7 @@
 
 Back PHP de **Soirée jeux** (`https://soiree-jeux.kantin.eu`) : API JSON et serveur temps réel WebSocket pour jouer à des jeux de société en ligne entre proches. Le front est dans le dépôt frère `jeux-front`.
 
-**État : squelette posé (JB-003), aucune logique métier.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
+**État : squelette (JB-003) et socle `Shared` (JB-004) posés ; les routes métier arrivent avec JB-005 et JB-006.** Le contrat de l'API est déjà écrit : [`docs/api/openapi.json`](docs/api/openapi.json). Guide d'architecture : [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/adr/`](docs/adr/). Ordre des tickets : [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Démarrer en cinq commandes
 
@@ -16,7 +16,9 @@ make quality        # analyse statique, règles d'architecture, configuration
 make help           # toutes les commandes
 ```
 
-Pour voir que ça tourne : `curl -i http://localhost:18080/` répond `404` (pas encore de route : c'est normal, c'est Symfony qui répond). `make sh` ouvre un shell dans le conteneur.
+Pour voir que ça tourne : `curl -i http://localhost:18080/api/v1/health` répond `204`. `make sh` ouvre un shell dans le conteneur.
+
+**Pour le front, sans attendre le back** : `make mock` lance un faux serveur qui répond d'après le contrat sur `http://localhost:18082` (réponses d'exemple ; `Prefer: code=409` provoque une erreur). `make stop` l'arrête.
 
 ## Pile (ADR 0010)
 
@@ -37,6 +39,7 @@ Ports **hauts, propres au projet** : les ports 80, 443, 8080 et 8443 sont déjà
 | API | 18080 | `API_PORT` |
 | Temps réel (désactivé jusqu'à JB-007, profil `realtime`) | 18081 | `REALTIME_PORT` |
 | PostgreSQL | 15432 | `DATABASE_PORT` |
+| Faux serveur du contrat (`make mock`) | 18082 | `MOCK_PORT` |
 
 Exemple : `API_PORT=18090 make start`.
 
@@ -45,6 +48,7 @@ Exemple : `API_PORT=18090 make start`.
 - `make test` : suite complète en série (référence). `make test-fast` : en parallèle, une base par processus. `make test-couverture` : avec couverture et **cliquet** (le seuil de `quality/couverture-minimum.txt` ne baisse jamais ; `make couverture-cliquet` le remonte).
 - `make quality` : `composer validate`, lint de la configuration et du conteneur, **PHPStan niveau max sans baseline**, **Deptrac** (couches, handlers de lecture et d'écriture séparés, controllers sans repository ni loader, contextes étanches, rien de `src/` ne dépend d'un test).
 - Les garde-fous sont **prouvés** : `tests/Architecture/` contient de petits codes qui violent chaque règle et vérifie que l'outil échoue (`fixtures/architecture/`).
+- `make openapi-check` (dans `make quality`) : le contrat généré par le code (nelmio) doit être identique à `docs/api/openapi.json`, celui du front ; `make openapi` écrit le contrat du code dans `var/openapi.json` pour le relire.
 - `make audit` : vulnérabilités connues des dépendances (`composer audit`).
 
 ## Si ça ne démarre pas
@@ -58,4 +62,4 @@ Exemple : `API_PORT=18090 make start`.
 ## Reprendre le travail
 
 1. Lire `CLAUDE.md` puis `docs/roadmap.md`.
-2. Ticket suivant : `docs/tickets/` (JB-004 : socle `Shared`).
+2. Ticket suivant : `docs/tickets/` (JB-005 : joueurs et authentification par uuid).

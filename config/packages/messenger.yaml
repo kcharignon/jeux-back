@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema.json
+# Deux bus, tous deux synchrones, aucun transport (ADR 0002 point 3, ADR 0010) :
+#  - command.bus : ecritures ; chaque commande est ATOMIQUE (middleware de transaction Doctrine) ;
+#  - query.bus   : lectures, sans transaction ; un handler de lecture porte #[AsMessageHandler(bus: 'query.bus')].
+# Un message a exactement un handler (HandleTrait leve sinon). Le temps reel ajoutera son propre mecanisme (JB-007).
+messenger:
+    default_bus: command.bus
+    buses:
+        command.bus:
+            middleware:
+                - doctrine_transaction
+        query.bus: ~

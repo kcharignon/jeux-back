@@ -15,7 +15,7 @@ PHP     := $(EXEC) php
 CONSOLE := $(PHP) php bin/console
 
 .PHONY: help build install start stop restart sh logs ps test test-fast test-couverture couverture-cliquet \
-        quality phpstan deptrac lint audit migrate db-test-prepare
+        quality phpstan deptrac lint audit migrate db-test-prepare openapi openapi-check mock
 
 help: ## Liste les commandes
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -31,8 +31,8 @@ install: build ## Premiere installation : image, dependances PHP (puis `make sta
 start: ## Demarre l'API et la base (ports hauts, voir README)
 	$(COMPOSE) up -d --wait
 
-stop: ## Arrete les conteneurs du projet (la base est conservee)
-	$(COMPOSE) down
+stop: ## Arrete les conteneurs du projet, faux serveur compris (la base est conservee)
+	$(COMPOSE) --profile '*' down
 
 restart: stop start ## Redemarre les conteneurs du projet
 
@@ -83,7 +83,23 @@ deptrac: start ## Regles d'architecture (couches, contextes, interdits)
 	$(PHP) vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress --fail-on-uncovered
 	$(PHP) vendor/bin/deptrac analyse --config-file=deptrac-contextes.yaml --no-progress
 
-quality: lint phpstan deptrac ## Tout le controle qualite (analyse statique, architecture, configuration)
+quality: lint phpstan deptrac openapi-check ## Tout le controle qualite (analyse statique, architecture, configuration, contrat)
 
 audit: start ## Vulnerabilites connues des dependances
 	$(PHP) composer audit
+
+# --------------------------------------------------------------------- contrat de l'API
+
+# Vide tant que des routes du contrat ne sont pas codees (elles sont annoncees, pas refusees) ;
+# `--complet` quand toutes le sont (fin de JB-006) : plus rien ne doit manquer.
+OPENAPI_MODE ?=
+
+openapi: start ## Genere le contrat depuis le code (var/openapi.json), sans toucher a docs/api/openapi.json
+	$(COMPOSE) exec -T php php bin/console nelmio:apidoc:dump --format=json > var/openapi.json
+
+openapi-check: openapi ## Le contrat genere par le code est identique a docs/api/openapi.json (celui du front)
+	$(PHP) php bin/contrat-verifier var/openapi.json docs/api/openapi.json $(OPENAPI_MODE)
+
+mock: ## Faux serveur d'apres le contrat sur http://localhost:18082, sans le back (`make stop` l'arrete)
+	$(COMPOSE) --profile mock up -d --wait mock
+	@echo "Faux serveur pret : http://localhost:$${MOCK_PORT:-18082}/api/v1/health (reponses d'exemple du contrat)"

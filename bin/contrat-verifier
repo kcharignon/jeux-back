@@ -1,0 +1,196 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Verifie que le contrat genere par nelmio (controllers + config/packages/nelmio_api_doc.yaml) est IDENTIQUE
+ * au contrat convenu avec le front (docs/api/openapi.json) :
+ *
+ *   php bin/contrat-verifier <genere.json> <contrat.json> [--complet]
+ *
+ * Comparaison semantique : l'ordre des cles et celui de `required` ne comptent pas.
+ *  - mode normal : chaque operation GENEREE doit exister dans le contrat et lui etre identique ; les operations du
+ *    contrat pas encore codees sont listees (le contrat est la cible, les tickets JB-005 et JB-006 les ajoutent) ;
+ *  - mode `--complet` : il ne doit plus rien manquer, ni d'un cote ni de l'autre.
+ * Sortie : 0 conforme, 1 ecart (liste lisible), 2 mauvais usage.
+ */
+
+/**
+ * @return mixed
+ */
+function normaliser(mixed $valeur, string $cle = ''): mixed
+{
+    if (!is_array($valeur)) {
+        return $valeur;
+    }
+    if (array_is_list($valeur)) {
+        $liste = array_map(static fn (mixed $element): mixed => normaliser($element), $valeur);
+        if ('required' === $cle) {
+            sort($liste);
+        }
+
+        return $liste;
+    }
+    ksort($valeur);
+    foreach ($valeur as $nom => $element) {
+        $valeur[$nom] = normaliser($element, (string) $nom);
+    }
+
+    return $valeur;
+}
+
+/**
+ * @return list<string> les ecarts, un par ligne
+ */
+function ecarts(mixed $contrat, mixed $genere, string $pointeur): array
+{
+    if (is_array($contrat) && is_array($genere) && !array_is_list($contrat) && !array_is_list($genere)) {
+        $ecarts = [];
+        foreach (array_unique([...array_keys($contrat), ...array_keys($genere)]) as $cle) {
+            $chemin = $pointeur.'/'.$cle;
+            if (!array_key_exists($cle, $genere)) {
+                $ecarts[] = sprintf('%s : attendu par le contrat, absent du code', $chemin);
+            } elseif (!array_key_exists($cle, $contrat)) {
+                $ecarts[] = sprintf('%s : present dans le code, absent du contrat', $chemin);
+            } else {
+                $ecarts = [...$ecarts, ...ecarts($contrat[$cle], $genere[$cle], $chemin)];
+            }
+        }
+
+        return $ecarts;
+    }
+
+    if ($contrat === $genere) {
+        return [];
+    }
+
+    $court = static fn (mixed $v): string => mb_strimwidth((string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 90, '...');
+
+    return [sprintf('%s : contrat %s, code %s', $pointeur, $court($contrat), $court($genere))];
+}
+
+/**
+ * @param array<mixed> $genere
+ * @param array<mixed> $contrat
+ *
+ * @return array{list<string>, list<string>} [ecarts, operations du contrat pas encore codees]
+ */
+function comparer(array $genere, array $contrat, bool $complet): array
+{
+    $genere = normaliser($genere);
+    $contrat = normaliser($contrat);
+    $ecarts = [];
+    $aVenir = [];
+
+    foreach (['openapi', 'info', 'servers', 'security'] as $cle) {
+        if (array_key_exists($cle, $genere) || array_key_exists($cle, $contrat)) {
+            $ecarts = [...$ecarts, ...ecarts($contrat[$cle] ?? null, $genere[$cle] ?? null, '/'.$cle)];
+        }
+    }
+
+    // Etiquettes : nelmio ne rend que celles d'operations codees ; celles du contrat sont toutes exigees en mode complet.
+    $etiquettesContrat = array_column($contrat['tags'] ?? [], null, 'name');
+    $etiquettesGenerees = array_column($genere['tags'] ?? [], null, 'name');
+    foreach ($etiquettesGenerees as $nom => $etiquette) {
+        $ecarts = [...$ecarts, ...ecarts($etiquettesContrat[$nom] ?? null, $etiquette, '/tags/'.$nom)];
+    }
+    if ($complet) {
+        foreach (array_diff_key($etiquettesContrat, $etiquettesGenerees) as $nom => $_) {
+            $ecarts[] = sprintf('/tags/%s : dans le contrat, absente du code', $nom);
+        }
+    }
+
+    // Composants : tout ce que le code produit doit etre dans le contrat, identique.
+    foreach ($genere['components'] ?? [] as $categorie => $elements) {
+        foreach ($elements as $nom => $element) {
+            $ecarts = [...$ecarts, ...ecarts($contrat['components'][$categorie][$nom] ?? null, $element, sprintf('/components/%s/%s', $categorie, $nom))];
+        }
+    }
+
+    // Operations.
+    $operationsContrat = [];
+    foreach ($contrat['paths'] ?? [] as $chemin => $methodes) {
+        foreach ($methodes as $methode => $operation) {
+            $operationsContrat[strtoupper((string) $methode).' '.$chemin] = $operation;
+        }
+    }
+    $operationsGenerees = [];
+    foreach ($genere['paths'] ?? [] as $chemin => $methodes) {
+        foreach ($methodes as $methode => $operation) {
+            $operationsGenerees[strtoupper((string) $methode).' '.$chemin] = $operation;
+        }
+    }
+    foreach ($operationsGenerees as $nom => $operation) {
+        $ecarts = array_key_exists($nom, $operationsContrat)
+            ? [...$ecarts, ...ecarts($operationsContrat[$nom], $operation, '/paths/'.$nom)]
+            : [...$ecarts, sprintf('/paths/%s : present dans le code, absent du contrat', $nom)];
+    }
+    foreach (array_keys($operationsContrat) as $nom) {
+        if (!array_key_exists($nom, $operationsGenerees)) {
+            $aVenir[] = $nom;
+        }
+    }
+
+    if ($complet) {
+        foreach ($aVenir as $nom) {
+            $ecarts[] = sprintf('/paths/%s : dans le contrat, pas encore codee', $nom);
+        }
+        foreach (['schemas', 'responses', 'parameters', 'securitySchemes'] as $categorie) {
+            foreach (array_keys($contrat['components'][$categorie] ?? []) as $nom) {
+                if (!isset($genere['components'][$categorie][$nom])) {
+                    $ecarts[] = sprintf('/components/%s/%s : dans le contrat, absent du code', $categorie, $nom);
+                }
+            }
+        }
+    }
+
+    return [$ecarts, $aVenir];
+}
+
+/**
+ * @return array<mixed>
+ */
+function lire(string $fichier): array
+{
+    $contenu = is_file($fichier) ? file_get_contents($fichier) : false;
+    if (false === $contenu) {
+        fwrite(STDERR, "Fichier introuvable : $fichier\n");
+        exit(2);
+    }
+    $decode = json_decode($contenu, true);
+    if (!is_array($decode)) {
+        fwrite(STDERR, "JSON illisible : $fichier\n");
+        exit(2);
+    }
+
+    return $decode;
+}
+
+$fichiers = array_values(array_filter(array_slice($argv, 1), static fn (string $a): bool => !str_starts_with($a, '--')));
+$complet = in_array('--complet', $argv, true);
+if (2 !== count($fichiers)) {
+    fwrite(STDERR, "Usage : php bin/contrat-verifier <genere.json> <contrat.json> [--complet]\n");
+    exit(2);
+}
+
+[$ecarts, $aVenir] = comparer(lire($fichiers[0]), lire($fichiers[1]), $complet);
+
+if ([] !== $ecarts) {
+    fwrite(STDERR, "Le code et le contrat (docs/api/openapi.json) different :\n");
+    foreach ($ecarts as $ecart) {
+        fwrite(STDERR, "  - $ecart\n");
+    }
+    fwrite(STDERR, "Corriger le code, ou changer le contrat AVEC le front (docs/api/openapi.json) dans la meme PR.\n");
+    exit(1);
+}
+
+$codees = 0;
+foreach (lire($fichiers[0])['paths'] ?? [] as $methodes) {
+    $codees += is_array($methodes) ? count($methodes) : 0;
+}
+echo sprintf("Contrat conforme (%d operation(s) codee(s)).\n", $codees);
+if ([] !== $aVenir) {
+    echo sprintf("A venir (dans le contrat, pas encore codees) : %s.\n", implode(', ', $aVenir));
+}
+exit(0);

@@ -24,3 +24,23 @@ services:
             - '../src/*/Application/Command/*/*Command.php'
             - '../src/*/Application/Query/*/*Query.php'
             - '../src/*/Application/Query/*/*DTO.php'
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        # Les bus ne sont pas encore injectes par du code applicatif : on les rend accessibles aux tests.
+        App\Shared\Infrastructure\Bus\MessengerCommandBus:
+            public: true
+        App\Shared\Infrastructure\Bus\MessengerQueryBus:
+            public: true
+        # Handlers d'essai de tests/Shared/Fixture (jamais charges hors test).
+        App\Tests\Shared\Fixture\:
+            resource: '../tests/Shared/Fixture/'
+            exclude:
+                - '../tests/Shared/Fixture/ExempleException.php'
+                - '../tests/Shared/Fixture/CommandeEssai.php'
+                - '../tests/Shared/Fixture/CommandeSansHandler.php'
+                - '../tests/Shared/Fixture/RequeteEssai.php'

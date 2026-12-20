@@ -37,7 +37,8 @@ Le propriétaire demande « du PHP » avec du WebSocket ; l'architecture (ADR 00
 - **PostgreSQL 18.7** ; son volume se monte sur `/var/lib/postgresql` (changement de PostgreSQL 18). Bases : `soiree_jeux` (développement), `soiree_jeux_test` (tests en série), `soiree_jeux_test<N>` (une par processus de `make test-fast`, créées par `tests/bootstrap.php`). Chaque test de base tourne dans une transaction annulée (DAMA).
 - **Qualité** : PHPUnit 13, PHPStan 2 niveau `max` sans baseline, **Deptrac 4** (`deptrac/deptrac` : le paquet `qossmic/deptrac` est abandonné), Composer 2.11.4. Deux configurations Deptrac : `deptrac.yaml` (couches, handlers, controllers, tests) et `deptrac-contextes.yaml` (contextes étanches) ; le recouvrement de couches ne marche pas dans Deptrac, d'où ce découpage en couches exclusives.
 - **Le service `realtime`** existe dans `compose.yaml` (même image, `mem_limit` en développement) mais reste désactivé (profil `realtime`) tant que JB-007 n'a pas écrit le programme.
-- **Pas encore là** : `make deploy-smoke`, `deploy/compose.yaml` et l'image de production réglée (JB-010) ; `make openapi` et `make openapi-check` (nelmio, avec le premier controller en JB-004). L'étage `prod` du `Dockerfile` se construit déjà (utilisateur non-root, dépendances sans dev).
+- **Contrat et faux serveur (JB-004)** : `nelmio/api-doc-bundle` 5.14 avec `zircote/swagger-php` **6.x** (la 7.x déclare obsolètes les attributs `OpenApi\Attributes` que nelmio utilise) ; faux serveur **Prism 5.14.3** (`stoplight/prism`, les 5.15.x plantent au démarrage), profil `mock` de `compose.override.yaml`, port 18082. Messenger sans transport (deux bus synchrones).
+- **Pas encore là** : `make deploy-smoke`, `deploy/compose.yaml` et l'image de production réglée (JB-010). L'étage `prod` du `Dockerfile` se construit déjà (utilisateur non-root, dépendances sans dev).
 
 ## Conséquences
 

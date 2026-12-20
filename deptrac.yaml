@@ -92,11 +92,13 @@ deptrac:
     - name: PHPUnit
       collectors:
         - { type: classNameRegex, value: '#^(PHPUnit|DAMA)\\#' }
+    # Les classes natives de PHP (DateTimeImmutable, Throwable, Random\Randomizer...) ne sont pas des bibliotheques :
+    # n'importe quelle couche peut les utiliser (Deptrac les laisse hors couche).
     - name: Bibliotheques
       collectors:
         - type: bool
           must:
-            - { type: classNameRegex, value: '#^(?!App\\)#' }
+            - { type: classNameRegex, value: '#^(?!App\\|[A-Za-z_]+$|Random\\)#' }
           must_not:
             - { type: classNameRegex, value: '#^Symfony\\Component\\Messenger\\Attribute\\#' }
             - { type: classNameRegex, value: '#^(PHPUnit|DAMA)\\#' }
@@ -116,17 +118,17 @@ deptrac:
         - { type: classNameRegex, value: '#^App\\Tests\\Helper\\Base\\#' }
     - name: TestDomaine
       collectors:
-        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\Domain\\#' }
+        - { type: classNameRegex, value: '#^App\\Tests\\(?!Shared\\|Architecture\\|Kernel\\|Helper\\)[A-Za-z]+\\Domain\\#' }
     # Un handler se teste SANS noyau ni base (ADR 0008 point 1).
     - name: TestApplication
       collectors:
-        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\Application\\#' }
+        - { type: classNameRegex, value: '#^App\\Tests\\(?!Shared\\|Architecture\\|Kernel\\|Helper\\)[A-Za-z]+\\Application\\#' }
     - name: TestPersistance
       collectors:
-        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\OutputAdapter\\#' }
+        - { type: classNameRegex, value: '#^App\\Tests\\(?!Shared\\|Architecture\\|Kernel\\|Helper\\)[A-Za-z]+\\OutputAdapter\\#' }
     - name: TestInfrastructure
       collectors:
-        - { type: classNameRegex, value: '#^App\\Tests\\[A-Za-z]+\\Infrastructure\\#' }
+        - { type: classNameRegex, value: '#^App\\Tests\\(?!Shared\\|Architecture\\|Kernel\\|Helper\\)[A-Za-z]+\\Infrastructure\\#' }
     - name: TestTransverse
       collectors:
         - { type: classNameRegex, value: '#^App\\Tests\\(Architecture|Shared|Kernel)\\#' }
@@ -167,4 +169,4 @@ deptrac:
     TestApplication: [Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, SharedDomaine, SharedApplication, TestHelper, PHPUnit]
     TestPersistance: [TestBase, Noyau, Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]
     TestInfrastructure: [TestBase, Noyau, Domaine, DomaineModele, Application, ApplicationLoader, InfrastructureHttpRealtime, InfrastructureAcl, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]
-    TestTransverse: [TestBase, Noyau, Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]
+    TestTransverse: [AttributBusMessages, TestBase, Noyau, Domaine, DomaineModele, DomaineRepository, Application, ApplicationLoader, ApplicationCommandHandler, ApplicationQueryHandler, Infrastructure, SharedDomaine, SharedApplication, SharedInfrastructure, TestHelper, PHPUnit, Bibliotheques]

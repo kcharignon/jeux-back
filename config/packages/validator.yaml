@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=../schema.json
+# Les contraintes `Assert\...` des corps de requete (#[MapRequestPayload]) ; pas de mapping automatique Doctrine.
+validation: ~
