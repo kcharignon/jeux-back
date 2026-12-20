@@ -266,6 +266,34 @@ final class SallePostgreSQLRepositoryTest extends DatabaseTestCase
         );
     }
 
+    public function testLaSalleSeRetrouveParSaPartieMemeExpireeEtLaFinDePartieLaLibere(): void
+    {
+        // Given une salle creee a 4 h (expiree a midi) qui jouait la partie 9, et une autre qui joue la partie 8
+        $repository = $this->repository();
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecId(100)->avecCode('AAAAAA')->creeLe('2026-12-20T04:00:00+00:00')->avecMembre(1, 'Lea')->avecPartie('dessine-des-mots', 9)->build());
+        $repository->enregistrer(SalleBuilder::uneSalle()->avecId(101)->avecCode('BBBBBB')->avecMembre(2, 'Bruno')->avecPartie('dessine-des-mots', 8)->build());
+
+        // When on cherche par partie
+        $salle = $repository->trouverParPartie(ControlledUuidGenerator::identifiant(9));
+
+        // Then c'est la bonne, meme expiree ; une partie inconnue ne rend rien
+        self::assertNotNull($salle);
+        self::assertSame('AAAAAA', $salle->code()->valeur());
+        self::assertNull($repository->trouverParPartie(ControlledUuidGenerator::identifiant(404)));
+
+        // When la partie est terminee et la salle reenregistree
+        self::assertTrue($salle->terminerPartie(ControlledUuidGenerator::identifiant(9)));
+        $repository->enregistrer($salle);
+
+        // Then plus aucune salle ne la porte, l'autre salle garde la sienne, et le journal annonce la fin
+        self::assertNull($repository->trouverParPartie(ControlledUuidGenerator::identifiant(9)));
+        self::assertNotNull($repository->trouverParPartie(ControlledUuidGenerator::identifiant(8)));
+        self::assertSame(
+            ['partie.terminee'],
+            $this->connexion()->fetchFirstColumn('SELECT type FROM evenement_salle WHERE salle_id = :s ORDER BY seq', ['s' => ControlledUuidGenerator::identifiant(100)]),
+        );
+    }
+
     private function repository(): SallePostgreSQLRepository
     {
         return new SallePostgreSQLRepository($this->connexion(), new FrozenClock(self::MIDI));

@@ -42,7 +42,7 @@ deptrac:
       collectors:
         - type: bool
           must:
-            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Application\\Command\\.*Handler$#' }
+            - { type: classNameRegex, value: '#^App\\(?!Shared\\|Tests\\)[A-Za-z]+\\Application\\(Command\\.*Handler|Service\\.*)$#' }
     - name: Application
       collectors:
         - type: bool
@@ -52,6 +52,7 @@ deptrac:
             - { type: classNameRegex, value: '#\\Application\\Loader\\#' }
             - { type: classNameRegex, value: '#\\Application\\Query\\.*QueryHandler$#' }
             - { type: classNameRegex, value: '#\\Application\\Command\\.*Handler$#' }
+            - { type: classNameRegex, value: '#\\Application\\Service\\#' }
 
     # ------------------------------------------------------------- infrastructure
     - name: InfrastructureHttpRealtime

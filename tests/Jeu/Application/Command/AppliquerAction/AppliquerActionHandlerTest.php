@@ -6,11 +6,14 @@ namespace App\Tests\Jeu\Application\Command\AppliquerAction;
 
 use App\Jeu\Application\Command\AppliquerAction\AppliquerActionCommand;
 use App\Jeu\Application\Command\AppliquerAction\AppliquerActionHandler;
+use App\Jeu\Application\Service\ApplicateurDAction;
 use App\Jeu\Domain\Exception\PartieException;
 use App\Jeu\Domain\Model\Partie;
 use App\Jeu\Domain\Model\PartieId;
 use App\Tests\Helper\Clock\FrozenClock;
 use App\Tests\Helper\InMemoryRepository\PartieInMemoryRepository;
+use App\Tests\Helper\Jeu\EcouteurDEvenementsEspion;
+use App\Tests\Helper\Jeu\FinDePartieEspion;
 use App\Tests\Helper\Jeu\CatalogueDesJeuxFixe;
 use App\Tests\Helper\Jeu\MiniJeuDeComptage;
 use App\Tests\Helper\Uuid\ControlledUuidGenerator;
@@ -21,6 +24,8 @@ final class AppliquerActionHandlerTest extends TestCase
     private PartieInMemoryRepository $parties;
     private FrozenClock $horloge;
     private AppliquerActionHandler $handler;
+    private FinDePartieEspion $fin;
+    private EcouteurDEvenementsEspion $ecouteur;
     private string $id;
 
     protected function setUp(): void
@@ -30,7 +35,9 @@ final class AppliquerActionHandlerTest extends TestCase
         $regles = new MiniJeuDeComptage();
         $this->parties = new PartieInMemoryRepository();
         $this->parties->enregistrer(Partie::creer(PartieId::depuis($this->id), $regles, ['JOUEUR01', 'JOUEUR02'], 3, $this->horloge->maintenant()));
-        $this->handler = new AppliquerActionHandler(new CatalogueDesJeuxFixe($regles), $this->parties, $this->horloge);
+        $this->fin = new FinDePartieEspion();
+        $this->ecouteur = new EcouteurDEvenementsEspion();
+        $this->handler = new AppliquerActionHandler(new ApplicateurDAction(new CatalogueDesJeuxFixe($regles), $this->parties, $this->horloge, $this->fin, $this->ecouteur));
     }
 
     public function testAppliqueLActionEtEcritLeJournalEtLEtat(): void
@@ -69,6 +76,32 @@ final class AppliquerActionHandlerTest extends TestCase
             self::assertSame('ACTION_ILLEGALE', $refus->codeErreur());
         }
         self::assertSame([], $this->parties->actionsEcrites());
+    }
+
+    public function testLesEcouteursRecoiventChaqueEvenementNouveauUneSeuleFois(): void
+    {
+        // When la meme action arrive deux fois (rejouee)
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a1', 'ajouter', 'JOUEUR01', ['valeur' => 2]));
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a1', 'ajouter', 'JOUEUR01', ['valeur' => 2]));
+
+        // Then l'evenement n'a ete annonce qu'une fois, pour le bon jeu
+        self::assertSame([['jeu' => 'comptage', 'type' => 'compte.ajoute']], $this->ecouteur->recus());
+    }
+
+    public function testLaSalleEstPreveneQuandLaPartieSeTermineEtUneSeuleFois(): void
+    {
+        // Given un total proche de la cible
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a1', 'ajouter', 'JOUEUR01', ['valeur' => 3]));
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a2', 'ajouter', 'JOUEUR02', ['valeur' => 3]));
+        self::assertSame([], $this->fin->terminees());
+
+        // When un joueur atteint la cible (10), puis que son action est rejouee
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a3', 'ajouter', 'JOUEUR01', ['valeur' => 3]));
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a4', 'ajouter', 'JOUEUR02', ['valeur' => 3]));
+        ($this->handler)(new AppliquerActionCommand($this->id, 'a4', 'ajouter', 'JOUEUR02', ['valeur' => 3]));
+
+        // Then la salle a ete prevenue une seule fois
+        self::assertSame([$this->id], $this->fin->terminees());
     }
 
     public function testUnePartieInconnueEstIntrouvable(): void

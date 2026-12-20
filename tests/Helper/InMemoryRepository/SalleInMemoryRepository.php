@@ -41,6 +41,17 @@ final class SalleInMemoryRepository implements SalleRepository
         return null;
     }
 
+    public function trouverParPartie(string $partieId): ?Salle
+    {
+        foreach ($this->salles as $salle) {
+            if ($salle->partie()?->id === $partieId) {
+                return clone $salle;
+            }
+        }
+
+        return null;
+    }
+
     public function codeDisponible(CodeSalle $code): bool
     {
         return !$this->plusAucunCodeLibre && !isset($this->salles[$code->valeur()]);

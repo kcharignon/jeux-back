@@ -56,6 +56,16 @@ final readonly class SallePostgreSQLRepository implements SalleRepository
         return false === $ligne ? null : $this->hydrater($ligne);
     }
 
+    public function trouverParPartie(string $partieId): ?Salle
+    {
+        $ligne = $this->connexion->fetchAssociative(
+            'SELECT id, code, cree_le, expire_le, capacite, partie_jeu, partie_id FROM salle WHERE partie_id = :partie FOR UPDATE',
+            ['partie' => $partieId],
+        );
+
+        return false === $ligne ? null : $this->hydrater($ligne);
+    }
+
     public function codeDisponible(CodeSalle $code): bool
     {
         return false === $this->connexion->fetchOne('SELECT 1 FROM salle WHERE code = :code', ['code' => $code->valeur()]);

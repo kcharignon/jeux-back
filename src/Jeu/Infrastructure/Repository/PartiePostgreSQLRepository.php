@@ -124,5 +124,10 @@ final readonly class PartiePostgreSQLRepository implements PartieRepository
                 ],
             );
         }
+
+        if ([] !== $actions || [] !== $evenements) {
+            // Livre a la validation de la transaction : le serveur temps reel se reveille, relit le journal, diffuse et rearme ses minuteries.
+            $this->connexion->fetchOne('SELECT pg_notify(\'partie\', :id)', ['id' => $id]);
+        }
     }
 }

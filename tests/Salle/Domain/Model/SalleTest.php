@@ -8,6 +8,7 @@ use App\Salle\Domain\Event\MembreArrive;
 use App\Salle\Domain\Event\MembreParti;
 use App\Salle\Domain\Event\MembreRenomme;
 use App\Salle\Domain\Event\PartieLancee;
+use App\Salle\Domain\Event\PartieTerminee;
 use App\Salle\Domain\Exception\SalleException;
 use App\Salle\Domain\Model\CodeSalle;
 use App\Salle\Domain\Model\JoueurId;
@@ -362,6 +363,36 @@ final class SalleTest extends TestCase
         $gardee = $salle->partie();
         self::assertNotNull($gardee);
         self::assertSame(ControlledUuidGenerator::identifiant(9), $gardee->id);
+    }
+
+    public function testLaPartieTermineeLibereLaSalleEtSeulCelleDeLaSalleCompte(): void
+    {
+        // Given une salle qui joue la partie 9
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->avecPartie('dessine-des-mots', 9)->build();
+
+        // When on termine une autre partie : rien
+        self::assertFalse($salle->terminerPartie(ControlledUuidGenerator::identifiant(10)));
+        self::assertSame([], $salle->tirerEvenements());
+        self::assertNotNull($salle->partie());
+
+        // When on termine la bonne : la salle est libre, et un evenement le dit
+        self::assertTrue($salle->terminerPartie(ControlledUuidGenerator::identifiant(9)));
+        self::assertNull($salle->partie());
+        $evenements = $salle->tirerEvenements();
+        self::assertCount(1, $evenements);
+        self::assertInstanceOf(PartieTerminee::class, $evenements[0]);
+        self::assertSame(['partieId' => ControlledUuidGenerator::identifiant(9)], $evenements[0]->donnees());
+
+        // Et la meme fin dite encore ne fait rien
+        self::assertFalse($salle->terminerPartie(ControlledUuidGenerator::identifiant(9)));
+    }
+
+    public function testLIdentifiantPublicDUnMembreVientDeSonJoueur(): void
+    {
+        $salle = SalleBuilder::uneSalle()->avecMembre(1, 'Lea')->avecMembre(2, 'Bruno')->build();
+
+        self::assertSame('MEMBREAC', $salle->idDuMembre($this->joueur(2))?->valeur());
+        self::assertNull($salle->idDuMembre($this->joueur(7)));
     }
 
     private function joueur(int $numero): JoueurId

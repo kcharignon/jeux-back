@@ -20,6 +20,9 @@ services:
         # Chaque jeu declare ses regles : le catalogue les rassemble (JB-008).
         App\Jeu\Domain\Interface\ReglesDuJeu:
             tags: ['app.jeu.regles']
+        # Un effet de bord d'un jeu, appele dans la transaction de l'action (compter un mot choisi...).
+        App\Jeu\Application\Port\EcouteurDEvenementsDeJeu:
+            tags: ['app.jeu.ecouteur']
 
     App\:
         resource: '../src/'
