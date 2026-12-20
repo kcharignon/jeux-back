@@ -23,6 +23,7 @@ enum CodeErreur: string
     case JeuInconnu = 'JEU_INCONNU';
     case NombreDeJoueursInvalide = 'NOMBRE_DE_JOUEURS_INVALIDE';
     case ActionIllegale = 'ACTION_ILLEGALE';
+    case PasDevineur = 'PAS_DEVINEUR';
     case PartieTerminee = 'PARTIE_TERMINEE';
     case TropDeRequetes = 'TROP_DE_REQUETES';
     case ErreurInterne = 'ERREUR_INTERNE';
@@ -32,7 +33,7 @@ enum CodeErreur: string
         return match ($this) {
             self::RequeteInvalide => 400,
             self::NonAuthentifie => 401,
-            self::PasDansLaSalle, self::PasHote => 403,
+            self::PasDansLaSalle, self::PasHote, self::PasDevineur => 403,
             self::SalleIntrouvable, self::PartieIntrouvable, self::JeuInconnu => 404,
             self::SallePleine, self::PseudoDejaPris, self::PartieEnCours, self::PartieTerminee => 409,
             self::PseudoInvalide, self::NombreDeJoueursInvalide, self::ActionIllegale => 422,

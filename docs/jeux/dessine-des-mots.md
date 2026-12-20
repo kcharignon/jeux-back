@@ -50,13 +50,15 @@ Soit `T = 30 000 ms` et `t` le temps écoulé depuis le début de la phase `dess
 - Palette (indice : nom) : 0 blanc (fond ; sert de gomme), 1 noir, 2 gris clair, 3 gris foncé, 4 rouge, 5 orange, 6 jaune, 7 vert clair, 8 vert foncé, 9 turquoise, 10 bleu clair, 11 bleu foncé, 12 violet, 13 rose, 14 marron, 15 beige. Les teintes exactes sont au front.
 - Formes : un glissement va de `(x0, y0)` à `(x1, y1)`. Le côté `c = max(|x1−x0|, |y1−y0|)` ; la case englobante part de `(x0, y0)` dans le sens du glissement. **Carré** : la case englobante. **Rond** : le disque inscrit. **Triangle rectangle isocèle** : angle droit en `(x0, y0)`, jambes de longueur `c` le long des deux côtés de la case ; le sens du glissement choisit l'une des quatre orientations.
 - Actions (champ `op`) : `trait` (`id`, `couleur`, `epaisseur`, `points` [[x,y]…], `fin`) envoyé **par morceaux** pendant le geste (≤ 12 messages par seconde), `forme` (`forme`, `x0`, `y0`, `x1`, `y1`, `couleur`, `epaisseur`, `plein`), `remplir` (`x`, `y`, `couleur`), `annuler`.
-- **Bornes serveur** (refus `ACTION_ILLEGALE`, rien ne change) : coordonnées entières dans la grille ; au plus 500 points par trait et 400 actions par manche ; seul le dessinateur, seulement en phase `dessin`.
+- **Bornes serveur** (refus `ACTION_ILLEGALE`, rien ne change) : coordonnées entières dans la grille, couleur 0 à 15, épaisseur 0 à 3, aucun champ en trop ni en moins ; au plus 500 points par morceau, **500 points par trait** (les morceaux d'un trait partagent son `id`, un trait terminé par `fin: true` ne reprend pas), **4 000 points** et **400 actions** par manche ; seul le dessinateur, seulement en phase `dessin`. Un `id` de trait est un entier ou un texte de 24 caractères au plus.
+- **Devinettes** : 60 caractères au plus par essai, 100 essais par manche et par joueur, plus d'essai une fois le mot trouvé. Le dessinateur (ou qui a quitté la partie) qui propose reçoit `PAS_DEVINEUR` (403) ; hors phase `dessin`, `ACTION_ILLEGALE`.
+- **Départ en cours de partie** (action système `joueur_parti`, JB-017 la déclenche quand on quitte la salle) : le dessinateur qui part fait passer à la révélation (ses points déjà gagnés restent) ou, pendant le choix, à la manche suivante ; un joueur parti est sauté dans l'ordre ; à moins de deux joueurs, la partie s'arrête sur le classement du moment.
 
 ## Ce que chacun voit (vues privées)
 
 | | Dessinateur | Devineur | Spectateur |
 |---|---|---|---|
-| Mot | oui (dès `choix`) | **non**, jamais avant `revelation` | non |
+| Mot | oui (celui qu'il a choisi, dès `dessin`) | **non**, jamais avant `revelation` | non |
 | Les 3 propositions | oui (`choix`) | non | non |
 | Indice de forme, minuteur, scores | oui | oui | oui |
 | Dessin en direct | oui | oui | oui |

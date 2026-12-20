@@ -47,6 +47,7 @@ final class CodeErreurTest extends TestCase
                 'JEU_INCONNU' => 404,
                 'NOMBRE_DE_JOUEURS_INVALIDE' => 422,
                 'ACTION_ILLEGALE' => 422,
+                'PAS_DEVINEUR' => 403,
                 'PARTIE_TERMINEE' => 409,
                 'TROP_DE_REQUETES' => 429,
                 'ERREUR_INTERNE' => 500,

@@ -22,9 +22,12 @@ final class LancerPartieTest extends ApiTestCase
         $code = $this->creerSalle($alice);
         $this->appeler('POST', '/api/v1/salles/'.$code.'/rejoindre', null, $this->bearer($bruno));
 
-        // Then le catalogue annonce le jeu et ses bornes
+        // Then le catalogue annonce les jeux (le vrai et celui des tests) et leurs bornes, par identifiant
         $catalogue = $this->json($this->appeler('GET', '/api/v1/jeux', null, $this->bearer($alice)));
-        self::assertSame([['id' => 'comptage', 'nom' => 'Comptage', 'joueursMin' => 2, 'joueursMax' => 4]], $catalogue['member']);
+        self::assertSame([
+            ['id' => 'dessine-des-mots', 'nom' => 'Dessine des mots', 'joueursMin' => 2, 'joueursMax' => 8],
+            ['id' => 'comptage', 'nom' => 'Comptage', 'joueursMin' => 2, 'joueursMax' => 4],
+        ], $catalogue['member']);
 
         // When Bruno (pas hote) essaie, ou qu'on demande un jeu inconnu
         $refusBruno = $this->appeler('POST', '/api/v1/salles/'.$code.'/parties', ['jeu' => 'comptage'], $this->bearer($bruno));
